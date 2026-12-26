@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import type { CodeContext } from '../context/context';
 import type { Explanation } from '../ai/response';
 
+export const formatterVersion = 'structured-v2.2';
 const titles: Record<string, string> = { mongoose: 'Mongoose', express: 'Express', react: 'React' };
 function heading(source: CodeContext, answer: Explanation) {
   const language = source.language.startsWith('typescript') ? 'TypeScript' : 'JavaScript';
@@ -23,7 +24,7 @@ function heading(source: CodeContext, answer: Explanation) {
       : answer.library || language;
   const option =
     schema &&
-    /^(?:trim|required|type|default|unique|index|lowercase|uppercase|enum|validate|min|max|match|immutable|select)$/.test(
+    /^(?:trim|timestamps|required|type|default|unique|index|lowercase|uppercase|enum|validate|min|max|match|immutable|select)$/.test(
       source.symbol,
     );
   const role = option ? 'Schema option' : answer.context || source.role;

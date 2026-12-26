@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { Diagnostics } from '../diagnostics';
 import { configuration, languages } from '../configuration';
 import type { AIProvider } from '../ai/provider';
 import { ExplanationService } from '../hover/explanationService';
@@ -135,6 +136,65 @@ suite('Native editor with simulated AI', () => {
     assert.match(prompts[0]!, /object property/);
     assert.match(prompts[0]!, /Schema as S from mongoose/);
     assert.match(prompts[0]!, /type:String/);
+  });
+  test('timestamps live, cached and malformed replies all use the current formatter', async () => {
+    const source =
+      "import mongoose from 'mongoose'; const model=new mongoose.Schema({name:String},{timestamps:true});";
+    const doc = await open(source, 'javascript');
+    const position = doc.positionAt(source.indexOf('timestamps'));
+    const log = new Diagnostics(vscode.extensions.getExtension(extensionId)!);
+    const token = new vscode.CancellationTokenSource();
+    let count = 0;
+    const simulated: AIProvider = {
+      ...provider,
+      dispose() {},
+      current: () => ({
+        id: 'model',
+        name: 'Demo',
+        generate: async () => {
+          count++;
+          if (count === 2) return '**HoverLearn** · AI\nprivate-data [click](command:bad)';
+          return JSON.stringify({
+            explanation: 'Sets `createdAt` and `updatedAt`.',
+            example: 'createdAt → 2026-01-01',
+          });
+        },
+      }),
+    };
+    const service = new ExplanationService(
+      simulated,
+      { ...configuration(), enabled: true, hoverDelay: 0 },
+      log,
+    );
+    const range = doc.getWordRangeAtPosition(position)!;
+    try {
+      for (const [origin, fallback] of [
+        ['live AI', false],
+        ['cache', false],
+        ['live AI', true],
+        ['live AI', false],
+      ] as const) {
+        if (fallback) service.clear();
+        const md = await service.explain(doc, range, false, token.token);
+        assert.ok(md);
+        assert.match(md.value, /^`timestamps`\n\nMongoose · Schema option\n\n---/);
+        assert.match(md.value, /HoverLearn · Simulated/);
+        assert.doesNotMatch(md.value, /private-data|command:bad|HoverLearn\*\* · AI/);
+        const report = log.snapshot(simulated);
+        assert.ok(report.includes('Last response source: ' + origin));
+        assert.ok(report.includes('Fallback rendering: ' + (fallback ? 'yes' : 'no')));
+        assert.ok(report.includes('Structured validation: ' + (fallback ? 'failed' : 'passed')));
+        assert.match(report, /latency: \d+ ms/);
+        assert.doesNotMatch(report, /private-data|createdAt|timestamps|command:bad/);
+      }
+      assert.equal(count, 3);
+      log.report(new Error('private-data'));
+      assert.doesNotMatch(log.snapshot(simulated), /private-data/);
+    } finally {
+      service.dispose();
+      log.dispose();
+      token.dispose();
+    }
   });
   test('no requests for inaccessible model, comments, punctuation, whitespace, empty lines and brackets', async () => {
     const doc = await open('const a = ["a"]; // hello\n\n');

@@ -96,13 +96,17 @@ export class RequestManager {
     prompt: string,
     token: vscode.CancellationToken,
     wait: number,
+    onCacheHit?: () => void,
   ) {
     if (token.isCancellationRequested) throw new vscode.CancellationError();
     const key = createHash('sha256')
       .update(JSON.stringify([providerId, model.id, prompt]))
       .digest('hex');
     const hit = this.cache.get(key);
-    if (hit !== undefined) return hit;
+    if (hit !== undefined) {
+      onCacheHit?.();
+      return hit;
+    }
     let flight = this.pending.get(key);
     if (!flight) {
       const source = new vscode.CancellationTokenSource();

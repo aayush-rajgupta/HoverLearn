@@ -47,6 +47,7 @@ export function registerCommands(
   }
   const handlers: Record<string, () => unknown> = {
     authorize,
+    diagnostics: () => log.show(provider),
     forgetAuthorization: async () => {
       await provider.forget?.();
       vscode.window.setStatusBarMessage(
@@ -90,7 +91,7 @@ export function registerCommands(
     ...Object.entries(handlers).map(([name, run]) =>
       vscode.commands.registerCommand('hoverlearn.' + name, async () => {
         try {
-          await run();
+          return await run();
         } catch (error) {
           log.report(error, true);
         }

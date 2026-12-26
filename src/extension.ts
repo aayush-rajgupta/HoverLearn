@@ -8,7 +8,7 @@ import { HoverProvider } from './hover/hoverProvider';
 
 export function activate(context: vscode.ExtensionContext) {
   const provider = new CopilotProvider(copilotAccess(context));
-  const log = new Diagnostics();
+  const log = new Diagnostics(context.extension);
   const status = vscode.languages.createLanguageStatusItem('hoverlearn.state', languages);
   status.name = 'HoverLearn';
   let active: vscode.Disposable | undefined;
@@ -28,7 +28,7 @@ export function activate(context: vscode.ExtensionContext) {
   function configure() {
     active?.dispose();
     const options = configuration();
-    const service = new ExplanationService(provider, options);
+    const service = new ExplanationService(provider, options, log);
     hover = new HoverProvider(service, log);
     active = vscode.Disposable.from(
       hover,

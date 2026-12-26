@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — 2026-12-27
+
+- Added HoverLearn Diagnostics to identify running builds, profile installation mismatches and response handling.
+- Routed malformed model replies through the structured formatter without caching them. Added live, cached and malformed response regression coverage for Mongoose `timestamps`.
+- Documented profile-specific installation and reload checks.
+
 ## 0.2.1 — 2026-12-27
 
 - Added opt-in Copilot model restoration across restarts and trusted windows in the same profile, with no generation requests during restoration.

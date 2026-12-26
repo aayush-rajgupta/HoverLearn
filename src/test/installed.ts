@@ -21,6 +21,12 @@ export async function run() {
   await vscode.commands.executeCommand('hoverlearn.forgetAuthorization');
   await vscode.commands.executeCommand('hoverlearn.disable');
   assert.equal(vscode.workspace.getConfiguration('hoverlearn').get('enabled'), false);
+  const diagnostics = await vscode.commands.executeCommand<string>('hoverlearn.diagnostics');
+  assert.ok(diagnostics.includes('Running version: ' + extension.packageJSON.version));
+  assert.ok(diagnostics.includes('Installed extension path: ' + path));
+  assert.match(diagnostics, /Active formatter: structured-v2.2/);
+  assert.match(diagnostics, /Last response source: none/);
+  await vscode.commands.executeCommand('workbench.action.closePanel');
   const source = "import m from 'mongoose';const s=new m.Schema({email:{type:String,trim:true}});";
   const worker = new Worker(join(path, 'out/context/worker.js'));
   try {

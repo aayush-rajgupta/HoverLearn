@@ -1,6 +1,6 @@
 # Architecture and verification
 
-HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, seven commands and user-level settings. There is no webview, backend or separate conversation.
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, eight commands and user-level settings. There is no webview, backend or separate conversation.
 
 ## Request path
 
@@ -31,3 +31,9 @@ An example local run in VS Code 1.151.1 on macOS measured median dispatch times 
 ## Packaging
 
 `npm run package` runs the compiler and VSCE. The allowlist in `.vscodeignore` includes compiled runtime modules, documentation, icon and the Babel parser entry point, manifest and license. Babel's type-only dependencies, development tools, sources, tests and source maps stay out of the archive. Check `npx vsce ls` and repeat the isolated install test when upgrading the parser.
+
+## Legacy hover investigation (0.2.2)
+
+The affected window ran a named profile whose extension registry and Installed view both identified 0.1.0. The default profile registered 0.2.1. The 0.2.0 and 0.2.1 CLI installation records both targeted the default profile. The host reactivated on JavaScript after reload and still used the named profile. Each installed build matched its own archive and used `out/extension.js`. Only the 0.1.0 renderer contained the prominent legacy heading. Updating the affected profile and reloading its host addresses the mismatch.
+
+The answer cache is in-memory and is discarded on reload. The saved Copilot model ID contains no answers. Version 0.2.1 rejected malformed model responses without rendering them. It had no legacy UI fallback. Version 0.2.2 sends failed validation through the same formatter with a fixed safe message and never caches malformed content. Diagnostics records the last completed response in the running host, including cache hits and validation failures, without storing source or generated text.

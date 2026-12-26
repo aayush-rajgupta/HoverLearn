@@ -37,7 +37,7 @@ On `email.trim()` the target is a method call. HoverLearn sends different syntax
 ## Install and get started
 
 1. Use desktop VS Code 1.110 or later with GitHub Copilot model access. Sign in to GitHub in VS Code. No separate API key is required.
-2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.2.1.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.2.1.vsix`.
+2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.2.2.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.2.2.vsix`.
 3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Choose **Authorize & Remember** to reuse the same Copilot model after restarts and in new trusted windows in this profile. Choose **This Window Only** to clear any saved choice and connect just for this session. Grant access if VS Code prompts.
 4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selected Code**. The automatic setting is saved globally.
 5. Hover over a symbol or select a short expression and use the editor context menu. Keep the selection in place until the answer appears.
@@ -48,15 +48,16 @@ Explicit authorization uses one short request containing no source. Restoring th
 
 All commands use the **HoverLearn** prefix.
 
-| Command                 | Behavior                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Authorize AI Provider   | Connect once or remember a model across restarts.                                                      |
-| Forget Authorization    | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.               |
-| Enable                  | Turn on automatic hovers or start authorization if needed.                                             |
-| Disable                 | Stop automatic requests and clear pending work. Explicit selections remain available while authorized. |
-| Explain Selected Code   | Explain a selected expression in the native hover.                                                     |
-| Clear Explanation Cache | Cancel work and release cached answers and local parsing state.                                        |
-| Open Settings           | Filter the Settings editor to HoverLearn.                                                              |
+| Command                 | Behavior                                                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorize AI Provider   | Connect once or remember a model across restarts.                                                                                      |
+| Diagnostics             | Show the running version, extension path, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
+| Forget Authorization    | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                               |
+| Enable                  | Turn on automatic hovers or start authorization if needed.                                                                             |
+| Disable                 | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                 |
+| Explain Selected Code   | Explain a selected expression in the native hover.                                                                                     |
+| Clear Explanation Cache | Cancel work and release cached answers and local parsing state.                                                                        |
+| Open Settings           | Filter the Settings editor to HoverLearn.                                                                                              |
 
 ## Settings
 
@@ -79,6 +80,8 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | `includeStringLiterals` | `false`                                                          | Allow a fragment when hovering text inside a literal.                                                  |
 
 ## Troubleshooting
+
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.2.2.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.

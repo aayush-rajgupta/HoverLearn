@@ -6,6 +6,7 @@ import { formatExplanation } from './markdownFormatter';
 import { promptFor } from '../ai/prompt';
 import { allowedFile } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
+import type { Diagnostics } from '../diagnostics';
 import { ContextExtractor } from '../context/contextExtractor';
 
 export class ExplanationService {
@@ -17,6 +18,7 @@ export class ExplanationService {
   constructor(
     readonly provider: AIProvider,
     readonly options: Options,
+    private readonly diagnostics?: Pick<Diagnostics, 'response'>,
   ) {
     this.requests = new RequestManager(options);
     this.change = provider.onDidChange(() => this.clear());
@@ -81,22 +83,47 @@ export class ExplanationService {
       const prompt = promptFor(context, options.detailLevel);
       // Parse during the intentional dwell time. Cached answers skip it entirely.
       const wait = selection ? 0 : Math.max(0, options.hoverDelay - (performance.now() - started));
-      const result = await this.requests.request(
-        this.provider.id,
-        {
-          id: model.id,
-          name: model.name,
-          generate: async (input, signal) => {
-            const answer = await model.generate(input, signal);
-            return JSON.stringify(parseResponse(answer, context));
+      let cached = false;
+      let fallback = false;
+      let answer: Explanation;
+      try {
+        const result = await this.requests.request(
+          this.provider.id,
+          {
+            id: model.id,
+            name: model.name,
+            generate: async (input, signal) => {
+              const answer = await model.generate(input, signal);
+              return JSON.stringify(parseResponse(answer, context));
+            },
           },
-        },
-        prompt,
-        source.token,
-        wait,
-      );
-      if (!stale())
-        return formatExplanation(context, JSON.parse(result) as Explanation, this.provider.name);
+          prompt,
+          source.token,
+          wait,
+          () => {
+            cached = true;
+          },
+        );
+        answer = JSON.parse(result) as Explanation;
+      } catch (error) {
+        if (!(error instanceof ExplanationError) || error.problem !== 'invalid') throw error;
+        // Never render or cache raw malformed model content.
+        fallback = true;
+        answer = {
+          library: '',
+          context: '',
+          explanation: 'No validated explanation is available. Try hovering again.',
+          example: '',
+        };
+      }
+      if (stale()) return;
+      const markdown = formatExplanation(context, answer, this.provider.name);
+      this.diagnostics?.response({
+        source: cached ? 'cache' : 'live AI',
+        fallback,
+        latency: performance.now() - started,
+      });
+      return markdown;
     } finally {
       listeners.forEach((d) => d.dispose());
       source.dispose();
