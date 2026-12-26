@@ -16,8 +16,12 @@ export function copilotAccess(context: vscode.ExtensionContext): CopilotAccess {
     discover: () => vscode.lm.selectChatModels({ vendor: 'copilot' }),
     granted: (chat) =>
       context.languageModelAccessInformation.canSendRequest(chat as vscode.LanguageModelChat),
-    preference: () =>
-      vscode.workspace.getConfiguration('hoverlearn').get<string>('preferredModel', '').trim(),
+    preference: () => {
+      const value = vscode.workspace
+        .getConfiguration('hoverlearn')
+        .inspect<string>('preferredModel')?.globalValue;
+      return typeof value === 'string' ? value.trim() : '';
+    },
   };
 }
 

@@ -34,7 +34,7 @@ export function configuration(): Options {
     enabled: read('enabled', false),
     languages: Array.isArray(ids) ? languages.filter((id) => ids.includes(id)) : [],
     detailLevel: detail === 'balanced' || detail === 'detailed' ? detail : 'concise',
-    hoverDelay: number('hoverDelay', 250, 0, 3000),
+    hoverDelay: number('hoverDelay', 120, 0, 3000),
     cacheSize: number('cacheSize', 300, 0, 2000),
     cacheExpiration: number('cacheExpiration', 30, 1, 1440),
     rateLimit: number('rateLimit', 10, 1, 60),

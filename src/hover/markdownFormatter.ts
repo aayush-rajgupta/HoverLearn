@@ -11,5 +11,7 @@ export function formatExplanation(text: string) {
     md.appendMarkdown('\n\n**Example**\n\n');
     md.appendText(example);
   }
+  // VS Code escapes spaces as nonbreaking entities. Restore normal word wrapping.
+  md.value = md.value.replaceAll('&nbsp;', ' ');
   return md;
 }

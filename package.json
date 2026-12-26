@@ -47,5 +47,175 @@
   },
   "dependencies": {
     "@babel/parser": "^7.29.21"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shixamrawat/HoverLearn.git"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "hoverlearn.authorize",
+        "title": "Authorize AI Provider",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.enable",
+        "title": "Enable",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.disable",
+        "title": "Disable",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.explainSelection",
+        "title": "Explain Selected Code",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.clearCache",
+        "title": "Clear Explanation Cache",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.openSettings",
+        "title": "Open Settings",
+        "category": "HoverLearn"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "hoverlearn.explainSelection",
+          "when": "editorHasSelection && editorLangId =~ /^(javascript|typescript)(react)?$/",
+          "group": "navigation@20"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "HoverLearn",
+      "properties": {
+        "hoverlearn.enabled": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Automatically explain hovers in trusted workspaces after authorization in this window."
+        },
+        "hoverlearn.hoverDelay": {
+          "type": "integer",
+          "scope": "application",
+          "default": 120,
+          "description": "Minimum dwell time in milliseconds after VS Code requests an uncached hover.",
+          "minimum": 0,
+          "maximum": 3000
+        },
+        "hoverlearn.languages": {
+          "type": "array",
+          "scope": "application",
+          "default": [
+            "javascript",
+            "typescript",
+            "javascriptreact",
+            "typescriptreact"
+          ],
+          "description": "Languages eligible for automatic and selected explanations.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "javascript",
+              "typescript",
+              "javascriptreact",
+              "typescriptreact"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "hoverlearn.detailLevel": {
+          "type": "string",
+          "scope": "application",
+          "default": "concise",
+          "description": "How much detail to request from the model.",
+          "enum": [
+            "concise",
+            "balanced",
+            "detailed"
+          ]
+        },
+        "hoverlearn.preferredModel": {
+          "type": "string",
+          "scope": "application",
+          "default": "",
+          "description": "Exact Copilot model ID. Leave blank for the first available model. Authorize again after changing this."
+        },
+        "hoverlearn.cacheSize": {
+          "type": "integer",
+          "scope": "application",
+          "default": 300,
+          "description": "Maximum explanations in memory. Zero disables caching.",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "hoverlearn.cacheExpiration": {
+          "type": "integer",
+          "scope": "application",
+          "default": 30,
+          "description": "Minutes until a cached explanation expires.",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "hoverlearn.rateLimit": {
+          "type": "integer",
+          "scope": "application",
+          "default": 10,
+          "description": "Maximum new explanation requests in a rolling minute per window.",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "hoverlearn.maxContextSize": {
+          "type": "integer",
+          "scope": "application",
+          "default": 2000,
+          "description": "Maximum characters in serialized context, including selection and evidence.",
+          "minimum": 300,
+          "maximum": 8000
+        },
+        "hoverlearn.requestTimeout": {
+          "type": "integer",
+          "scope": "application",
+          "default": 15000,
+          "description": "Maximum time in milliseconds for an explanation request.",
+          "minimum": 1000,
+          "maximum": 60000
+        },
+        "hoverlearn.includeComments": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Allow hovering words inside comments. A local fragment of comment text may be sent."
+        },
+        "hoverlearn.includeKeywords": {
+          "type": "boolean",
+          "scope": "application",
+          "default": true,
+          "description": "Explain language keywords."
+        },
+        "hoverlearn.includeStringLiterals": {
+          "type": "boolean",
+          "scope": "application",
+          "default": false,
+          "description": "Allow hovering words inside strings. A local fragment of literal text may be sent."
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,92 @@
+import * as vscode from 'vscode';
+import type { AIProvider } from './ai/provider';
+import type { Diagnostics } from './diagnostics';
+import type { HoverProvider } from './hover/hoverProvider';
+
+export function registerCommands(
+  provider: AIProvider,
+  getHover: () => HoverProvider,
+  log: Diagnostics,
+) {
+  const update = (enabled: boolean) =>
+    vscode.workspace
+      .getConfiguration('hoverlearn')
+      .update('enabled', enabled, vscode.ConfigurationTarget.Global);
+  const progress = <T>(title: string, action: (token: vscode.CancellationToken) => Promise<T>) =>
+    vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title, cancellable: true },
+      (_, token) => action(token),
+    );
+  async function authorize() {
+    const accepted = await vscode.window.showInformationMessage(
+      'Allow HoverLearn to use ' + provider.name + ' in this window?',
+      {
+        modal: true,
+        detail:
+          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Authorization may use a short code-free request. Automatic hovers use your quota when enabled.',
+      },
+      'Authorize',
+    );
+    if (!accepted) return;
+    const model = await progress('HoverLearn · Connecting to ' + provider.name, (token) =>
+      provider.authorize(token),
+    );
+    if (model) {
+      if (!getHover().service.options.enabled) {
+        const answer = await vscode.window.showInformationMessage(
+          'HoverLearn · ' +
+            model.name +
+            ' is ready. Enable automatic hovers in trusted workspaces?',
+          'Enable',
+          'Selection Only',
+        );
+        if (answer === 'Enable') await update(true);
+      } else void vscode.window.showInformationMessage('HoverLearn · ' + model.name + ' is ready.');
+    }
+  }
+  const handlers: Record<string, () => unknown> = {
+    authorize,
+    enable: async () => {
+      if (!provider.current()) return authorize();
+      await update(true);
+    },
+    disable: async () => {
+      getHover().clearSelection();
+      getHover().service.clear();
+      await update(false);
+    },
+    clearCache: () => {
+      getHover().clearSelection();
+      getHover().service.clear();
+      vscode.window.setStatusBarMessage('HoverLearn cache cleared', 2500);
+    },
+    openSettings: () =>
+      vscode.commands.executeCommand(
+        'workbench.action.openSettings',
+        '@ext:shivamrawat.hoverlearn',
+      ),
+    explainSelection: async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor || editor.selection.isEmpty) {
+        void vscode.window.showInformationMessage(
+          'Select the code you want HoverLearn to explain.',
+        );
+        return;
+      }
+      await progress('HoverLearn · Explaining selection', (token) =>
+        getHover().explainSelection(editor, token),
+      );
+    },
+  };
+  return vscode.Disposable.from(
+    ...Object.entries(handlers).map(([name, run]) =>
+      vscode.commands.registerCommand('hoverlearn.' + name, async () => {
+        try {
+          await run();
+        } catch (error) {
+          log.report(error, true);
+        }
+      }),
+    ),
+  );
+}
