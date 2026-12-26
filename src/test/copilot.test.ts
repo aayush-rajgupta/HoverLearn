@@ -8,13 +8,19 @@ suite('Copilot adapter with simulated VS Code models', () => {
   let token: vscode.CancellationTokenSource;
   let permission: boolean | undefined;
   let calls: number;
+  let saved: string | undefined;
   let failure: Error | undefined;
   setup(() => {
     calls = 0;
+    saved = undefined;
     permission = undefined;
     failure = undefined;
     token = new vscode.CancellationTokenSource();
     access = {
+      saved: () => saved,
+      save: async (id) => {
+        saved = id;
+      },
       preference: () => '',
       granted: () => permission,
       discover: async () => [
@@ -47,6 +53,69 @@ suite('Copilot adapter with simulated VS Code models', () => {
     token.dispose();
     provider.dispose();
   });
+  test('remember confirms once and restores across hosts without requests', async () => {
+    permission = true;
+    await provider.authorize(token.token, true);
+    assert.equal(saved, 'test-model');
+    assert.equal(calls, 1);
+    provider.dispose();
+    provider = new CopilotProvider(access);
+    await provider.restore();
+    assert.ok(provider.current());
+    assert.equal(calls, 1);
+    permission = false;
+    await provider.accessChanged();
+    assert.equal(provider.current(), undefined);
+    assert.equal(saved, undefined);
+  });
+  test('no startup discovery before opt-in or after choosing window-only', async () => {
+    let discoveries = 0;
+    const discover = access.discover;
+    access.discover = () => {
+      discoveries++;
+      return discover();
+    };
+    await provider.restore();
+    assert.equal(discoveries, 0);
+    saved = 'test-model';
+    permission = true;
+    await provider.authorize(token.token, false);
+    assert.equal(saved, undefined);
+    assert.equal(calls, 1);
+  });
+  test('unknown permissions and missing models never trigger a probe or fallback', async () => {
+    saved = 'test-model';
+    await provider.restore();
+    assert.equal(provider.current(), undefined);
+    permission = true;
+    access.preference = () => 'different';
+    await provider.restore();
+    assert.equal(provider.current(), undefined);
+    access.preference = () => '';
+    const discover = access.discover;
+    access.discover = async () => [];
+    await provider.restore();
+    assert.equal(provider.current(), undefined);
+    access.discover = discover;
+    await provider.accessChanged();
+    assert.ok(provider.current());
+    assert.equal(calls, 0);
+  });
+  test('forget defeats stale discovery and rejects later sends from revoked models', async () => {
+    saved = 'test-model';
+    permission = true;
+    const pending = provider.restore();
+    await provider.forget();
+    await pending;
+    assert.equal(provider.current(), undefined);
+    saved = 'test-model';
+    await provider.restore();
+    const chat = provider.current()!;
+    failure = vscode.LanguageModelError.NoPermissions();
+    await assert.rejects(chat.generate('test', token.token), /authorization/);
+    assert.equal(saved, undefined);
+    assert.equal(provider.current(), undefined);
+  });
   test('prompts only in authorize and checks subsequent revocation', async () => {
     assert.equal(provider.current(), undefined);
     assert.equal(calls, 0);
@@ -58,10 +127,10 @@ suite('Copilot adapter with simulated VS Code models', () => {
     await assert.rejects(model!.generate('demo', token.token), /authorization/);
     assert.equal(calls, 2);
   });
-  test('uses persisted consent without a probe', async () => {
+  test('confirms on explicit authorization even when the host reports permission', async () => {
     permission = true;
     assert.ok(await provider.authorize(token.token));
-    assert.equal(calls, 0);
+    assert.equal(calls, 1);
   });
   test('missing preferred model does not silently change providers or models', async () => {
     access.preference = () => 'missing';

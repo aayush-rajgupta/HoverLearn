@@ -27,5 +27,6 @@ export interface AIProvider extends Disposable {
   readonly onDidChange: Event<void>;
   /** Returns a previously authorized model without prompting or accessing the network. */
   current(): Model | undefined;
-  authorize(token: CancellationToken): Promise<Model | undefined>;
+  forget?(): Promise<void>;
+  authorize(token: CancellationToken, remember?: boolean): Promise<Model | undefined>;
 }

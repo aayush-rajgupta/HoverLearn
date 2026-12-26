@@ -19,17 +19,18 @@ export function registerCommands(
     );
   async function authorize() {
     const accepted = await vscode.window.showInformationMessage(
-      'Allow HoverLearn to use ' + provider.name + ' in this window?',
+      'Allow HoverLearn to use ' + provider.name + '?',
       {
         modal: true,
         detail:
-          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Authorization may use a short code-free request. Automatic hovers use your quota when enabled.',
+          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. Automatic hovers use your quota when enabled.',
       },
-      'Authorize',
+      'Authorize & Remember',
+      'This Window Only',
     );
     if (!accepted) return;
     const model = await progress('HoverLearn · Connecting to ' + provider.name, (token) =>
-      provider.authorize(token),
+      provider.authorize(token, accepted === 'Authorize & Remember'),
     );
     if (model) {
       if (!getHover().service.options.enabled) {
@@ -46,6 +47,13 @@ export function registerCommands(
   }
   const handlers: Record<string, () => unknown> = {
     authorize,
+    forgetAuthorization: async () => {
+      await provider.forget?.();
+      vscode.window.setStatusBarMessage(
+        'HoverLearn disconnected. Saved model cleared. VS Code permissions are unchanged.',
+        4000,
+      );
+    },
     enable: async () => {
       if (!provider.current()) return authorize();
       await update(true);

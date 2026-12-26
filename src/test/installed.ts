@@ -17,6 +17,8 @@ export async function run() {
   assert.ok(extension.isActive);
   const commands = await vscode.commands.getCommands();
   assert.ok(commands.includes('hoverlearn.authorize'));
+  assert.ok(commands.includes('hoverlearn.forgetAuthorization'));
+  await vscode.commands.executeCommand('hoverlearn.forgetAuthorization');
   await vscode.commands.executeCommand('hoverlearn.disable');
   assert.equal(vscode.workspace.getConfiguration('hoverlearn').get('enabled'), false);
   const source = "import m from 'mongoose';const s=new m.Schema({email:{type:String,trim:true}});";

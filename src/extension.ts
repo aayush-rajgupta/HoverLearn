@@ -37,6 +37,7 @@ export function activate(context: vscode.ExtensionContext) {
     refreshStatus();
   }
   configure();
+  void provider.restore();
   context.subscriptions.push(
     log,
     provider,
@@ -45,7 +46,10 @@ export function activate(context: vscode.ExtensionContext) {
     registerCommands(provider, () => hover, log),
     provider.onDidChange(refreshStatus),
     context.languageModelAccessInformation.onDidChange(() => {
-      if (!provider.current()) provider.invalidate();
+      void provider.accessChanged().catch((error) => log.report(error));
+    }),
+    vscode.lm.onDidChangeChatModels(() => {
+      void provider.restore();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration('hoverlearn')) return;

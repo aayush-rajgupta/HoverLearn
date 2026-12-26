@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-27
+
+- Added opt-in Copilot model restoration across restarts and trusted windows in the same profile, with no generation requests during restoration.
+- Added window-only authorization and a Forget Authorization command. VS Code retains control of model permissions.
+
 ## 0.2.0 — 2026-12-27
 
 - Reorganized native hovers around a local symbol, context label, separator, short explanation, highlighted example and discreet provider footer.

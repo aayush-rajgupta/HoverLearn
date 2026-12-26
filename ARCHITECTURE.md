@@ -1,6 +1,6 @@
 # Architecture and verification
 
-HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, six commands and user-level settings. There is no webview, backend or separate conversation.
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, seven commands and user-level settings. There is no webview, backend or separate conversation.
 
 ## Request path
 
@@ -15,6 +15,8 @@ HoverLearn is a desktop VS Code extension with a Node extension host and a lazil
 ## Provider boundary
 
 `AIProvider` exposes an identity, an explicit authorization action, a synchronous noninteractive model lookup, change notifications and disposal. `Model` exposes stable identity, a display name and cancellable generation. A provider must own discovery, consent, transport, its own settings and translation to `ExplanationError`. Provider changes invalidate the cache. The service never calls Copilot directly.
+
+Copilot stores an exact model ID in extension global state only after an explicit confirmation request succeeds and the user chooses to remember it. Activation and model availability events can restore that model without a generation request. Unknown permission blocks restoration. Denial clears the saved model. VS Code remains responsible for authorizing each request.
 
 Only Copilot is implemented. The composition root selects it. For future providers, keep sign-in and request details in a new adapter and use VS Code secret storage for any required credentials. Never put secrets in the prompt, user settings or cache keys.
 

@@ -2,7 +2,7 @@
 
 ## When code leaves the editor
 
-Automatic explanations start disabled. Use **HoverLearn: Authorize AI Provider** to connect to GitHub Copilot for the current extension host. VS Code manages access. A first authorization may send a short confirmation prompt containing no code. HoverLearn does not store a GitHub token or request an API key.
+Automatic explanations start disabled. Use **HoverLearn: Authorize AI Provider** to connect to GitHub Copilot. VS Code manages access. Each explicit authorization sends a short confirmation prompt containing no code. HoverLearn does not store a GitHub token or request an API key.
 
 Once connected, **Explain Selected Code** explicitly requests an explanation. Choosing **Enable** also permits eligible hovers to send requests automatically in trusted workspaces. The automatic setting applies across projects. A hover provider can be invoked by VS Code or another extension for a visible document. The API does not reliably identify a physical mouse gesture. Use selection-only mode if you need direct control over each request.
 
@@ -24,6 +24,6 @@ The prompt marks code as untrusted. The model receives no tools. Responses appea
 
 There is no extension telemetry or analytics service. Local diagnostics use fixed error descriptions and optional timings. They exclude source, prompts, generated answers and provider error bodies. VS Code and Copilot have their own logging and telemetry controls.
 
-Answers live in a per-window memory cache with hashed keys. Entries expire on lookup or eviction. One local parser worker retains the most recent document index until replaced, cleared, or idle for 60 seconds. **Clear Explanation Cache** cancels work and clears these resources. **Disable** turns off automatic hover requests. To end access, revoke the extension's language model permission in VS Code or close the window. User settings persist.
+Answers live in a per-window memory cache with hashed keys. Entries expire on lookup or eviction. One local parser worker retains the most recent document index until replaced, cleared, or idle for 60 seconds. **Clear Explanation Cache** cancels work and clears these resources. **Disable** turns off automatic hover requests. **Authorize & Remember** saves only the model ID in local extension global state for this profile. Restoration checks availability and model permission without sending a prompt. VS Code enforces consent on actual requests and may prompt again if access changes. **This Window Only** clears the saved model on successful connection. **Forget Authorization** disconnects the current window and removes the saved choice for future windows. To revoke access across sessions, use VS Code's language model permissions. User settings persist.
 
 Report problems privately to the maintainer without sending proprietary code or credentials. For unsafe Copilot output, contact [GitHub Copilot partners](mailto:copilot-partners@github.com) with a minimal sanitized reproduction.

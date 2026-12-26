@@ -2,7 +2,7 @@
   "name": "hoverlearn",
   "displayName": "HoverLearn",
   "description": "Learn what code means in context with concise AI explanations alongside IntelliSense.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
   "license": "MIT",
@@ -92,6 +92,11 @@
       {
         "command": "hoverlearn.openSettings",
         "title": "Open Settings",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.forgetAuthorization",
+        "title": "Forget Authorization",
         "category": "HoverLearn"
       }
     ],

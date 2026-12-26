@@ -7,13 +7,17 @@ type Chat = Pick<
 >;
 
 export interface CopilotAccess {
-  discover(): Thenable<readonly Chat[]>;
+  saved(): string | undefined;
+  save(id: string | undefined): Thenable<void>;
+  discover(id?: string): Thenable<readonly Chat[]>;
   granted(chat: Chat): boolean | undefined;
   preference(): string;
 }
 export function copilotAccess(context: vscode.ExtensionContext): CopilotAccess {
   return {
-    discover: () => vscode.lm.selectChatModels({ vendor: 'copilot' }),
+    saved: () => context.globalState.get<string>('copilot.rememberedModel'),
+    save: (id) => context.globalState.update('copilot.rememberedModel', id),
+    discover: (id) => vscode.lm.selectChatModels({ vendor: 'copilot', id }),
     granted: (chat) =>
       context.languageModelAccessInformation.canSendRequest(chat as vscode.LanguageModelChat),
     preference: () => {
@@ -69,20 +73,70 @@ export class CopilotProvider implements AIProvider {
   private readonly changes = new vscode.EventEmitter<void>();
   readonly onDidChange = this.changes.event;
   private chat?: Chat;
+  private generation = 0;
+  private interactive = false;
+  private persistent = false;
   constructor(private readonly access: CopilotAccess) {}
+  // Reacquire the exact model only after explicit opt-in. Never send a startup probe.
+  async restore() {
+    if (this.interactive || this.chat) return;
+    const id = this.access.saved();
+    const preferred = this.access.preference();
+    if (!id || (preferred && preferred !== id)) return;
+    const generation = ++this.generation;
+    try {
+      const models = await this.access.discover(id);
+      if (generation !== this.generation || this.access.saved() !== id) return;
+      const chat = models.find((item) => item.id === id);
+      if (!chat) return;
+      const permission = this.access.granted(chat);
+      if (permission === false) {
+        await this.forget();
+        return;
+      }
+      if (permission !== true) return;
+      this.persistent = true;
+      this.chat = chat;
+      this.changes.fire();
+    } catch {
+      // A provider may still be loading. The next model/access change will retry.
+    }
+  }
+
+  async forget() {
+    this.invalidate();
+    await this.access.save(undefined);
+  }
+
+  async accessChanged() {
+    if (this.interactive) return;
+    if (this.chat && this.access.granted(this.chat) === false) {
+      await this.forget();
+      return;
+    }
+    if (this.chat && !this.current()) this.invalidate();
+    await this.restore();
+  }
+
   invalidate() {
+    this.generation++;
+    this.persistent = false;
     this.chat = undefined;
     this.changes.fire();
   }
   current(): Model | undefined {
     const chat = this.chat;
-    if (!chat || this.access.granted(chat) !== true) return;
+    if (
+      !chat ||
+      (this.persistent && this.access.saved() !== chat.id) ||
+      this.access.granted(chat) !== true
+    )
+      return;
     return {
       id: JSON.stringify([chat.id, chat.version]),
       name: chat.name,
       generate: async (prompt, token) => {
-        if (this.chat !== chat || this.access.granted(chat) !== true)
-          throw new ExplanationError('authorization');
+        if (this.chat !== chat || !this.current()) throw new ExplanationError('authorization');
         try {
           return await complete(chat, prompt, token);
         } catch (err) {
@@ -90,16 +144,20 @@ export class CopilotProvider implements AIProvider {
             err instanceof vscode.LanguageModelError &&
             ['NoPermissions', 'NotFound'].includes(err.code) &&
             this.chat === chat
-          )
-            this.invalidate();
+          ) {
+            if (err.code === 'NoPermissions') await this.forget();
+            else this.invalidate();
+          }
           translate(err);
         }
       },
     };
   }
 
-  async authorize(token: vscode.CancellationToken) {
-    if (token.isCancellationRequested) return;
+  async authorize(token: vscode.CancellationToken, remember = false) {
+    if (token.isCancellationRequested || this.interactive) return;
+    this.interactive = true;
+    const generation = ++this.generation;
     const pending = new vscode.CancellationTokenSource();
     let timer: NodeJS.Timeout | undefined;
     let listener: vscode.Disposable | undefined;
@@ -114,37 +172,43 @@ export class CopilotProvider implements AIProvider {
           reject(new ExplanationError('timeout'));
         }, 60000);
       });
-      return await Promise.race([this.connect(pending.token), stop]);
+      return await Promise.race([this.connect(pending.token, remember, generation), stop]);
     } finally {
+      this.interactive = false;
       clearTimeout(timer);
       listener?.dispose();
       pending.dispose();
     }
   }
-  private async connect(token: vscode.CancellationToken) {
+  private async connect(token: vscode.CancellationToken, remember: boolean, generation: number) {
     try {
       const models = await this.access.discover();
       const preferred = this.access.preference();
       const chat = preferred ? models.find((m) => m.id === preferred) : models[0];
       if (!chat) throw new ExplanationError('unavailable');
-      if (token.isCancellationRequested) return;
-      // Only this explicit command path may trigger the first-request consent dialog.
-      if (this.access.granted(chat) !== true)
-        await complete(
-          chat,
-          'Respond with OK to confirm access for HoverLearn. No code is attached.',
-          token,
-        );
-      if (token.isCancellationRequested) return;
+      if (token.isCancellationRequested || generation !== this.generation) return;
+      // Confirm via an explicit user action even on hosts whose permission precheck always returns true.
+      await complete(
+        chat,
+        'Respond with OK to confirm access for HoverLearn. No code is attached.',
+        token,
+      );
+      if (token.isCancellationRequested || generation !== this.generation) return;
       if (this.access.granted(chat) !== true) throw new ExplanationError('authorization');
+      await this.access.save(remember ? chat.id : undefined);
+      if (token.isCancellationRequested || generation !== this.generation) return;
+      this.persistent = remember;
       this.chat = chat;
       this.changes.fire();
       return this.current();
     } catch (error) {
+      if (error instanceof vscode.LanguageModelError && error.code === 'NoPermissions')
+        await this.forget();
       translate(error);
     }
   }
   dispose() {
+    this.generation++;
     this.chat = undefined;
     this.changes.dispose();
   }

@@ -37,12 +37,12 @@ On `email.trim()` the target is a method call. HoverLearn sends different syntax
 ## Install and get started
 
 1. Use desktop VS Code 1.110 or later with GitHub Copilot model access. Sign in to GitHub in VS Code. No separate API key is required.
-2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.2.0.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.2.0.vsix`.
-3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Review the notice and grant access if prompted.
-4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selected Code**. The automatic setting is saved globally. Run the authorization command again in each new or reloaded extension host.
+2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.2.1.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.2.1.vsix`.
+3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Choose **Authorize & Remember** to reuse the same Copilot model after restarts and in new trusted windows in this profile. Choose **This Window Only** to clear any saved choice and connect just for this session. Grant access if VS Code prompts.
+4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selected Code**. The automatic setting is saved globally.
 5. Hover over a symbol or select a short expression and use the editor context menu. Keep the selection in place until the answer appears.
 
-Authorization may use one short request containing no source. Explanations consume provider usage and share a filtered excerpt with Copilot. Read [Privacy](PRIVACY.md) before enabling HoverLearn on confidential projects.
+Explicit authorization uses one short request containing no source. Restoring the model sends no generation request. VS Code controls access and may request fresh consent if permission or sign-in changes. Explanations consume provider usage and share a filtered excerpt with Copilot. Read [Privacy](PRIVACY.md) before enabling HoverLearn on confidential projects.
 
 ## Commands
 
@@ -50,7 +50,8 @@ All commands use the **HoverLearn** prefix.
 
 | Command                 | Behavior                                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Authorize AI Provider   | Discover Copilot models and connect for this window.                                                   |
+| Authorize AI Provider   | Connect once or remember a model across restarts.                                                      |
+| Forget Authorization    | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.               |
 | Enable                  | Turn on automatic hovers or start authorization if needed.                                             |
 | Disable                 | Stop automatic requests and clear pending work. Explicit selections remain available while authorized. |
 | Explain Selected Code   | Explain a selected expression in the native hover.                                                     |
