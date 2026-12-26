@@ -99,6 +99,29 @@ export class CopilotProvider implements AIProvider {
   }
 
   async authorize(token: vscode.CancellationToken) {
+    if (token.isCancellationRequested) return;
+    const pending = new vscode.CancellationTokenSource();
+    let timer: NodeJS.Timeout | undefined;
+    let listener: vscode.Disposable | undefined;
+    try {
+      const stop = new Promise<undefined>((resolve, reject) => {
+        listener = token.onCancellationRequested(() => {
+          pending.cancel();
+          resolve(undefined);
+        });
+        timer = setTimeout(() => {
+          pending.cancel();
+          reject(new ExplanationError('timeout'));
+        }, 60000);
+      });
+      return await Promise.race([this.connect(pending.token), stop]);
+    } finally {
+      clearTimeout(timer);
+      listener?.dispose();
+      pending.dispose();
+    }
+  }
+  private async connect(token: vscode.CancellationToken) {
     try {
       const models = await this.access.discover();
       const preferred = this.access.preference();

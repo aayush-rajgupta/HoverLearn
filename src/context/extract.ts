@@ -83,7 +83,11 @@ export function indexSource(source: string, language: string) {
     const kind = label(token);
     if (comment.test(kind) || literal.test(kind) || kind === '#!...') {
       masked.fill(' ', token.start, token.end);
-      if (literal.test(kind)) masked[token.start] = '…';
+      if (kind === 'string' && token.end - token.start >= 2) {
+        masked[token.start] = '"';
+        masked[token.end - 1] = '"';
+        if (token.end - token.start > 2) masked[token.start + 1] = '…';
+      } else if (literal.test(kind) && token.end > token.start) masked[token.start] = '…';
     }
   }
   const safe = masked.join('');
@@ -144,7 +148,13 @@ export function indexSource(source: string, language: string) {
 
   return function extract(target: Target): CodeContext | undefined {
     const { start, end, selection, maxContextSize: limit } = target;
-    if (end <= start || end > source.length || end - start > limit || sensitive(raw(target)))
+    if (
+      start < 0 ||
+      end <= start ||
+      end > source.length ||
+      end - start > limit ||
+      sensitive(raw(target))
+    )
       return;
     const token = tokens.find((t) => t.start <= start && t.end > start);
     let role = 'selected code';
@@ -158,6 +168,7 @@ export function indexSource(source: string, language: string) {
       if (comment.test(kind) || literal.test(kind)) {
         if (comment.test(kind) ? !target.includeComments : !target.includeStringLiterals) return;
         if (
+          token.end - token.start > 2000 ||
           sensitive(raw(token)) ||
           sensitive(source.slice(Math.max(0, token.start - 80), token.end))
         )
@@ -171,7 +182,7 @@ export function indexSource(source: string, language: string) {
           /^(?:async|await|of|as|type|interface|implements|readonly|declare|satisfies|keyof|infer|namespace|abstract|private|protected|public|static)$/.test(
             symbol,
           );
-        if (isKeyword && !target.includeKeywords) return;
+
         role = isKeyword ? 'keyword' : 'identifier';
       }
     }
@@ -189,6 +200,7 @@ export function indexSource(source: string, language: string) {
     }
     const enclosing: string[] = [];
     let local: Span = target;
+    let capturedObject = false;
     for (const node of path.reverse()) {
       if (!selection && !optInText) {
         if (
@@ -207,7 +219,7 @@ export function indexSource(source: string, language: string) {
         )
           role = 'method or function call';
       }
-      if (enclosing.length < 4) {
+      if (enclosing.length < 4 || node.type === 'NewExpression') {
         let name = '';
         if (node.type === 'NewExpression' || node.type === 'CallExpression')
           name =
@@ -219,6 +231,7 @@ export function indexSource(source: string, language: string) {
       }
       if (
         !selection &&
+        !capturedObject &&
         node.end - node.start <= Math.min(600, limit / 2) &&
         [
           'ObjectProperty',
@@ -241,8 +254,10 @@ export function indexSource(source: string, language: string) {
       ) {
         if (local === target || (local.end - local.start < 90 && node.end - node.start < 250))
           local = node;
+        if (role === 'object property' && node.type === 'ObjectExpression') capturedObject = true;
       }
     }
+    if (role === 'keyword' && !target.includeKeywords) return;
     let snippet = piece(local);
     if (!selection && local === target && !optInText) {
       const from = Math.max(source.lastIndexOf('\n', start - 1) + 1, start - 85);
@@ -251,28 +266,25 @@ export function indexSource(source: string, language: string) {
     }
     if (optInText && token)
       snippet = source.slice(Math.max(token.start, start - 60), Math.min(token.end, end + 60));
-    if (
-      !snippet ||
-      (!selection &&
-        snippet === source.trim() &&
-        local.start === 0 &&
-        local.end === source.length &&
-        source.length > 140) ||
-      sensitive(snippet) ||
-      sensitive(enclosing.join(' '))
-    )
-      return;
+    // Even a short file can consist of a single expression.
+    if (!selection && snippet === source.trim()) {
+      if (symbol === snippet) return;
+      snippet = symbol;
+    }
+    if (!snippet || sensitive(snippet) || sensitive(enclosing.join(' '))) return;
     const evidence: string[] = [];
+    // Resolve the narrowest visible declaration before considering its dependencies.
+    const visible = new Map<string, Binding>();
+    for (const binding of bindings) {
+      if (!contains(binding.scope, target) || contains(binding, target)) continue;
+      const existing = visible.get(binding.name);
+      if (!existing || contains(existing.scope, binding.scope)) visible.set(binding.name, binding);
+    }
     let names = new Set((snippet + ' ' + enclosing.join(' ')).match(/[\w$]+/g));
     for (let depth = 0; depth < 2; depth++) {
       const next = new Set<string>();
-      for (const binding of bindings) {
-        if (
-          !names.has(binding.name) ||
-          !contains(binding.scope, target) ||
-          contains(local, binding) ||
-          evidence.includes(binding.text)
-        )
+      for (const binding of visible.values()) {
+        if (!names.has(binding.name) || contains(local, binding) || evidence.includes(binding.text))
           continue;
         if (evidence.length >= 5 || binding.text.length > 180) continue;
         evidence.push(binding.text);
@@ -283,7 +295,8 @@ export function indexSource(source: string, language: string) {
     const context = { language, symbol, role, enclosing, evidence, snippet };
     while (JSON.stringify(context).length > limit && evidence.length) evidence.pop();
     while (JSON.stringify(context).length > limit && enclosing.length) enclosing.shift();
-    if (JSON.stringify(context).length > limit || sensitive(JSON.stringify(context))) return;
+    const payload = JSON.stringify(context);
+    if (payload.length > limit || sensitive(payload)) return;
     return context;
   };
 }

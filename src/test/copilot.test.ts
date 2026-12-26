@@ -81,6 +81,31 @@ suite('Copilot adapter with simulated VS Code models', () => {
       await assert.rejects(provider.authorize(token.token), expected);
     }
   });
+  test('cancels during model discovery and prevents a late probe', async () => {
+    const discovery = access.discover;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    access.discover = async () => {
+      await gate;
+      return discovery();
+    };
+    const pending = provider.authorize(token.token);
+    token.cancel();
+    assert.equal(await pending, undefined);
+    release();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(calls, 0);
+    assert.equal(provider.current(), undefined);
+  });
+  test('a retired model no longer produces cached responses', async () => {
+    permission = true;
+    const model = await provider.authorize(token.token);
+    failure = vscode.LanguageModelError.NotFound();
+    await assert.rejects(model!.generate('hello', token.token), /unavailable/);
+    assert.equal(provider.current(), undefined);
+  });
   test('cancellation avoids the probe', async () => {
     token.cancel();
     assert.equal(await provider.authorize(token.token), undefined);

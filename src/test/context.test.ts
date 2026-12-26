@@ -121,3 +121,49 @@ suite('Context and privacy', () => {
     );
   });
 });
+
+suite('Context regression cases', () => {
+  test('preserves string receiver type without including its value', () => {
+    const ctx = extract("const clean='personal'.trim();", 'trim')!;
+    assert.match(ctx.snippet, /"…\s*"\.trim/);
+    assert.doesNotMatch(JSON.stringify(ctx), /personal/);
+  });
+  test('isolates the schema field, including deeply nested constructors', () => {
+    const source =
+      "const mongoose=require('mongoose'); const user = new mongoose.Schema({backup:{details:{account:{email:{type:String, trim:true}}}}, password:{type:String}});";
+    const ctx = extract(source, 'trim')!;
+    assert.match(ctx.enclosing.join(' '), /new mongoose.Schema/);
+    assert.match(ctx.snippet, /type:String/);
+    assert.doesNotMatch(JSON.stringify(ctx), /password/);
+    assert.match(ctx.evidence.join(' '), /require\(mongoose\)/);
+  });
+  test('property named type remains eligible when keywords are disabled', () => {
+    assert.equal(extract(mongoose, 'type', { includeKeywords: false })?.role, 'object property');
+  });
+  test('does not send an entire single-expression file on hover', () => {
+    const ctx = extract('customer.name.trim()', 'trim')!;
+    assert.notEqual(ctx.snippet, 'customer.name.trim()');
+  });
+  test('local declarations shadow outer declarations', () => {
+    const ctx = extract(
+      'const app = unrelated(); { const app = express(); app.use(handler); }',
+      'use',
+    )!;
+    assert.match(ctx.evidence.join(' '), /express/);
+    assert.doesNotMatch(ctx.evidence.join(' '), /unrelated/);
+  });
+  test('declarations outside the local function are excluded', () => {
+    const ctx = extract(
+      'function other(){ const res=internal(); } function handler(req,res){ return res.json(req.query); }',
+      'json',
+    )!;
+    assert.doesNotMatch(JSON.stringify(ctx), /internal/);
+    assert.match(ctx.enclosing.join(' '), /handler/);
+  });
+  test('template values, multiline comments and regex literals are filtered', () => {
+    const source =
+      '/* multiline\n private */ const a=`hidden ${input}`; const pattern=/patternText/;';
+    for (const word of ['private', 'hidden', 'patternText'])
+      assert.equal(extract(source, word), undefined);
+  });
+});
