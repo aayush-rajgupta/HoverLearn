@@ -6,3 +6,10 @@ out/
 .DS_Store
 .env*
 coverage/
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+credentials*.json
+secrets*.json

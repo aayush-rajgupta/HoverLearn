@@ -1,0 +1,17 @@
+**
+!package.json
+!README.md
+!LICENSE
+!CHANGELOG.md
+!PRIVACY.md
+!ARCHITECTURE.md
+!resources/icon.png
+!out/*.js
+!out/ai/*.js
+!out/context/*.js
+!out/hover/*.js
+!out/performance/*.js
+!out/security/*.js
+!node_modules/@babel/parser/package.json
+!node_modules/@babel/parser/LICENSE
+!node_modules/@babel/parser/lib/index.js

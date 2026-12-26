@@ -1,0 +1,31 @@
+# Architecture and verification
+
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, six commands and user-level settings. There is no webview, backend or separate conversation.
+
+## Request path
+
+1. `extension.ts` wires up the provider, language status, commands and native hover registration. It replaces registrations and releases stale work when configuration changes.
+2. `hover/hoverProvider.ts` identifies a word under the pointer. An explicit selection reuses the same service and briefly makes its result available to the native Show Hover action for that editor, document version and selection.
+3. `hover/explanationService.ts` checks trust, document scheme, file eligibility, language, model access and cancellation. Edits or closure cancel outstanding work. A generation counter prevents late results after cache clears.
+4. `context/contextExtractor.ts` sends a bounded snapshot to a local worker on document change. `context/extract.ts` uses Babel syntax nodes and tokens to classify the target, mask literal values, identify enclosing calls or properties and gather scoped evidence. Large inputs and parse failures are skipped. The index covers one document. It does not resolve types across files.
+5. `ai/prompt.ts` defines a short plain-text response format. `performance/requestManager.ts` uses a digest of provider ID, model identity (including version) and the full prompt. Prompt, detail, language and contextual changes therefore change the key.
+6. Cache hits skip the dwell delay. Concurrent identical misses share one provider request. Each consumer can cancel independently. The final cancellation, a timeout, a reset or disposal cancels the shared token. The rolling rate limit counts new sends. Failed requests are never cached.
+7. `ai/copilot.ts` consumes the official model response stream. `hover/markdownFormatter.ts` escapes generated text and adds only extension-owned formatting. The standard hover interface returns a completed response. Other IntelliSense providers run independently.
+
+## Provider boundary
+
+`AIProvider` exposes an identity, an explicit authorization action, a synchronous noninteractive model lookup, change notifications and disposal. `Model` exposes stable identity, a display name and cancellable generation. A provider must own discovery, consent, transport, its own settings and translation to `ExplanationError`. Provider changes invalidate the cache. The service never calls Copilot directly.
+
+Only Copilot is implemented. The composition root selects it. For future providers, keep sign-in and request details in a new adapter and use VS Code secret storage for any required credentials. Never put secrets in the prompt, user settings or cache keys.
+
+## Tests and latency
+
+`npm test` uses the VS Code test CLI and Electron. The suites cover extraction, privacy, mocked Copilot access, cache and cancellation behavior, native selection results and coexistence with TypeScript IntelliSense. They neither authenticate to Copilot nor measure live model accuracy.
+
+The latency suite runs six distinct TypeScript hovers twice per delay with `vscode.executeHoverProvider`. It logs `HOVER_TIMINGS_MS` for full provider dispatch and the HoverLearn handler. The first request includes parser startup. Repeats reuse the cache. The model simulator waits 180 ms per new request.
+
+An example local run in VS Code 1.151.1 on macOS measured median dispatch times of about 187 ms, 304 ms and 434 ms for uncached requests with 0, 120 and 250 ms of dwell respectively. The 120 ms setting preserves a cancellation window and overlaps local parsing. These figures exclude the editor's own mouse dwell, final painting and real provider/network variability. Other providers can delay complete dispatch even when HoverLearn returns a cached answer immediately.
+
+## Packaging
+
+`npm run package` runs the compiler and VSCE. The allowlist in `.vscodeignore` includes compiled runtime modules, documentation, icon and the Babel parser entry point, manifest and license. Babel's type-only dependencies, development tools, sources, tests and source maps stay out of the archive. Check `npx vsce ls` and repeat the isolated install test when upgrading the parser.

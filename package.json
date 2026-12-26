@@ -29,7 +29,9 @@
     "format:check": "prettier --check .",
     "test": "npm run compile && vscode-test",
     "vscode:prepublish": "npm run compile",
-    "package": "vsce package --no-dependencies --allow-missing-repository"
+    "package": "vsce package",
+    "check": "npm run compile && npm run lint && npm run format:check",
+    "test:vsix": "npm run compile && node scripts/test-vsix.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -217,5 +219,14 @@
         }
       }
     }
-  }
+  },
+  "icon": "resources/icon.png",
+  "keywords": [
+    "hover",
+    "learning",
+    "intellisense",
+    "copilot",
+    "javascript",
+    "typescript"
+  ]
 }
