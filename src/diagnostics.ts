@@ -9,7 +9,7 @@ const messages: Record<Problem, string> = {
   network: 'The provider could not complete the request. Check connectivity and try again.',
   timeout: 'The model took too long to respond.',
   rate: 'Requests are temporarily paused. Try again later.',
-  invalid: 'The provider returned an empty or oversized explanation.',
+  invalid: 'The provider returned an invalid explanation. Try again.',
   context: 'The selection exceeds the model context limit. Select less code.',
 };
 export function describe(error: unknown) {

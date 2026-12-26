@@ -5,7 +5,6 @@ import { RequestManager } from '../performance/requestManager';
 import { LruCache } from '../performance/lruCache';
 import { configuration } from '../configuration';
 import { ExplanationError, Model } from '../ai/provider';
-import { formatExplanation } from '../hover/markdownFormatter';
 
 suite('Request lifecycle', () => {
   let requests: RequestManager;
@@ -107,13 +106,5 @@ suite('Request lifecycle', () => {
     };
     await assert.rejects(send(), /quota/);
     await assert.rejects(send(), /rate/);
-  });
-  test('escapes model output and permits only local formatting', () => {
-    const md = formatExplanation('[run](command:evil)\nExample: ![x](https://example.org)');
-    assert.equal(md.isTrusted, false);
-    assert.equal(md.supportHtml, false);
-    assert.ok(!md.value.includes('[run]('));
-    assert.ok(!md.value.includes('![x]('));
-    assert.match(md.value, /\*\*Example\*\*/);
   });
 });

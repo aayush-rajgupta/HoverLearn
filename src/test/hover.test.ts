@@ -46,9 +46,20 @@ suite('Native editor with simulated AI', () => {
             generate: async (prompt) => {
               prompts.push(prompt);
               await sleep(latency);
-              return prompt.includes('mongoose')
-                ? 'Mongoose trims the assigned value.'
-                : 'Removes surrounding whitespace.\nExample: trim()';
+              return JSON.stringify(
+                prompt.includes('mongoose')
+                  ? {
+                      library: 'mongoose',
+                      context: 'Schema option',
+                      explanation: 'Mongoose trims the assigned value.',
+                      example: '" Shivam " → "Shivam"',
+                    }
+                  : {
+                      context: 'String method',
+                      explanation: 'Removes surrounding whitespace.',
+                      example: '" abc ".trim() → "abc"',
+                    },
+              );
             },
           }
         : undefined,
@@ -117,6 +128,10 @@ suite('Native editor with simulated AI', () => {
     const doc = await open(mongoose, 'javascript');
     const text = await execute(doc, doc.positionAt(mongoose.indexOf('trim')));
     assert.match(text, /Mongoose trims/);
+    assert.match(text, /`trim: boolean`/);
+    assert.match(text, /Mongoose · Schema option/);
+    assert.match(text, /```javascript/);
+    assert.match(text, /HoverLearn · Simulated/);
     assert.match(prompts[0]!, /object property/);
     assert.match(prompts[0]!, /Schema as S from mongoose/);
     assert.match(prompts[0]!, /type:String/);

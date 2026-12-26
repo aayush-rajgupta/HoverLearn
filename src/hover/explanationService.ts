@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import type { Options } from '../configuration';
 import { AIProvider, ExplanationError } from '../ai/provider';
+import { parseResponse, Explanation } from '../ai/response';
+import { formatExplanation } from './markdownFormatter';
 import { promptFor } from '../ai/prompt';
 import { allowedFile } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
@@ -81,12 +83,20 @@ export class ExplanationService {
       const wait = selection ? 0 : Math.max(0, options.hoverDelay - (performance.now() - started));
       const result = await this.requests.request(
         this.provider.id,
-        model,
+        {
+          id: model.id,
+          name: model.name,
+          generate: async (input, signal) => {
+            const answer = await model.generate(input, signal);
+            return JSON.stringify(parseResponse(answer, context));
+          },
+        },
         prompt,
         source.token,
         wait,
       );
-      if (!stale()) return result;
+      if (!stale())
+        return formatExplanation(context, JSON.parse(result) as Explanation, this.provider.name);
     } finally {
       listeners.forEach((d) => d.dispose());
       source.dispose();

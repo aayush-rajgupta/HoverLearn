@@ -1,5 +1,7 @@
 import * as assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
@@ -32,9 +34,56 @@ export async function run() {
     const [result] = (await message) as [ParseResponse];
     assert.equal(result.context?.role, 'object property');
     assert.match(result.context.evidence.join(' '), /mongoose/);
-    console.log(
-      'VSIX_OK installed package activated, commands available, bundled worker resolved Mongoose',
+    assert.ok(result.context);
+    const load = createRequire(join(path, 'package.json'));
+    const { formatExplanation } = load(
+      './out/hover/markdownFormatter',
+    ) as typeof import('../hover/markdownFormatter');
+    const { parseResponse } = load('./out/ai/response') as typeof import('../ai/response');
+    const context = result.context;
+    const answer = parseResponse(
+      JSON.stringify({
+        explanation: 'Removes whitespace on assignment.',
+        example: '" Shivam " → "Shivam"',
+      }),
+      context,
     );
+    const doc = await vscode.workspace.openTextDocument({
+      language: 'javascript',
+      content: source,
+    });
+    await vscode.window.showTextDocument(doc);
+    const registration = vscode.languages.registerHoverProvider('javascript', {
+      provideHover: () => new vscode.Hover(formatExplanation(context, answer, 'Copilot')),
+    });
+    try {
+      for (const [name, kind] of [
+        ['Default Light+', vscode.ColorThemeKind.Light],
+        ['Default Dark+', vscode.ColorThemeKind.Dark],
+      ] as const) {
+        await vscode.workspace
+          .getConfiguration('workbench')
+          .update('colorTheme', name, vscode.ConfigurationTarget.Global);
+        for (let i = 0; i < 60 && vscode.window.activeColorTheme.kind !== kind; i++)
+          await sleep(50);
+        assert.equal(vscode.window.activeColorTheme.kind, kind, name);
+        const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+          'vscode.executeHoverProvider',
+          doc.uri,
+          doc.positionAt(start),
+        );
+        const markdown = hovers
+          .flatMap((h) => h.contents)
+          .map((c) => (typeof c === 'string' ? c : c.value))
+          .join(' ');
+        assert.match(markdown, /Mongoose · Schema option/);
+        assert.match(markdown, /```javascript/);
+        assert.match(markdown, /HoverLearn · Copilot/);
+        console.log('VSIX_OK', name, 'native provider returned the packaged Mongoose hover');
+      }
+    } finally {
+      registration.dispose();
+    }
   } finally {
     await worker.terminate();
   }

@@ -1,6 +1,6 @@
 # HoverLearn
 
-Get a short explanation of unfamiliar JavaScript or TypeScript directly in the VS Code hover. HoverLearn adds an **AI** section alongside IntelliSense. It leaves your source unchanged.
+Get a short explanation of unfamiliar JavaScript or TypeScript directly in the VS Code hover. HoverLearn adds a compact explanation alongside IntelliSense. It leaves your source unchanged.
 
 ## What it explains
 
@@ -16,20 +16,28 @@ const user = new Schema({
 
 Hover over `trim`. A useful answer might look like this.
 
-> **HoverLearn** · AI
+> `trim: boolean`
 >
-> Mongoose trims leading and trailing whitespace when you assign a value to this field. This keeps accidental spaces out of saved email addresses.
+> Mongoose · Schema option
+>
+> ---
+>
+> Removes leading and trailing whitespace when a string value is assigned.
 >
 > **Example**
 >
-> `"  hello@example.com  "` → `"hello@example.com"`
+> ```javascript
+> " Shivam " → "Shivam"
+> ```
+>
+> _HoverLearn · Copilot_
 
 On `email.trim()` the target is a method call. HoverLearn sends different syntax and declaration evidence for each case. The example above illustrates the intended result. Actual answers vary and may be wrong. See the [Mongoose setter reference](<https://mongoosejs.com/docs/api/schemastring.html#SchemaString.prototype.trim()>).
 
 ## Install and get started
 
 1. Use desktop VS Code 1.110 or later with GitHub Copilot model access. Sign in to GitHub in VS Code. No separate API key is required.
-2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.1.0.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.1.0.vsix`.
+2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.2.0.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.2.0.vsix`.
 3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Review the notice and grant access if prompted.
 4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selected Code**. The automatic setting is saved globally. Run the authorization command again in each new or reloaded extension host.
 5. Hover over a symbol or select a short expression and use the editor context menu. Keep the selection in place until the answer appears.

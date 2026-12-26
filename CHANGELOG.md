@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-27
+
+- Reorganized native hovers around a local symbol, context label, separator, short explanation, highlighted example and discreet provider footer.
+- Added structured response validation before caching and kept generated HTML, links and commands disabled.
+- Shortened prompts, preserved inline code and filtered copied or oversized examples.
+
 ## 0.1.0 — 2026-12-26
 
 - Added native AI hover and selected-code explanations for JavaScript, TypeScript, JSX and TSX.

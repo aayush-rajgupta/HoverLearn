@@ -65,7 +65,7 @@ async function complete(chat: Chat, prompt: string, token: vscode.CancellationTo
 
 export class CopilotProvider implements AIProvider {
   readonly id = 'copilot';
-  readonly name = 'GitHub Copilot';
+  readonly name = 'Copilot';
   private readonly changes = new vscode.EventEmitter<void>();
   readonly onDidChange = this.changes.event;
   private chat?: Chat;

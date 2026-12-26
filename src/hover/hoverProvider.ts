@@ -1,13 +1,12 @@
 import * as vscode from 'vscode';
 import type { Diagnostics } from '../diagnostics';
 import { ExplanationService } from './explanationService';
-import { formatExplanation } from './markdownFormatter';
 
 interface Selected {
   doc: vscode.TextDocument;
   version: number;
   range: vscode.Selection;
-  text: string;
+  text: vscode.MarkdownString;
 }
 export class HoverProvider implements vscode.HoverProvider {
   private selected?: Selected;
@@ -43,7 +42,7 @@ export class HoverProvider implements vscode.HoverProvider {
       vscode.window.activeTextEditor?.document === doc &&
       vscode.window.activeTextEditor.selection.isEqual(selection.range)
     ) {
-      return new vscode.Hover(formatExplanation(selection.text), selection.range);
+      return new vscode.Hover(selection.text, selection.range);
     }
     if (
       !this.service.options.enabled ||
@@ -60,7 +59,7 @@ export class HoverProvider implements vscode.HoverProvider {
       const text = await this.service.explain(doc, range, false, token);
       if (text && !token.isCancellationRequested) {
         this.log.timing(performance.now() - start);
-        return new vscode.Hover(formatExplanation(text), range);
+        return new vscode.Hover(text, range);
       }
     } catch (error) {
       this.log.report(error);
