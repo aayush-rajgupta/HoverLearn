@@ -1,0 +1,31 @@
+import type { CancellationToken, Disposable, Event } from 'vscode';
+
+export type Problem =
+  | 'authorization'
+  | 'unavailable'
+  | 'quota'
+  | 'network'
+  | 'timeout'
+  | 'rate'
+  | 'invalid'
+  | 'context';
+export class ExplanationError extends Error {
+  constructor(readonly problem: Problem) {
+    super(problem);
+  }
+}
+
+export interface Model {
+  readonly id: string;
+  readonly name: string;
+  generate(prompt: string, token: CancellationToken): Promise<string>;
+}
+
+export interface AIProvider extends Disposable {
+  readonly id: string;
+  readonly name: string;
+  readonly onDidChange: Event<void>;
+  /** Returns a previously authorized model without prompting or accessing the network. */
+  current(): Model | undefined;
+  authorize(token: CancellationToken): Promise<Model | undefined>;
+}

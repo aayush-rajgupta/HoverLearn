@@ -1,0 +1,289 @@
+import { parse } from '@babel/parser';
+import type { Node } from '@babel/types';
+import { sensitive } from '../security/privacyGuard';
+import type { CodeContext, Target } from './context';
+
+interface Span {
+  start: number;
+  end: number;
+}
+interface Token extends Span {
+  type: string | { label: string; keyword?: string };
+}
+type Located = Node & Span;
+interface Binding {
+  name: string;
+  text: string;
+  start: number;
+  end: number;
+  scope: Span;
+}
+
+function children(node: Node): Located[] {
+  const found: Located[] = [];
+  function add(item: unknown) {
+    if (
+      item &&
+      typeof item === 'object' &&
+      'type' in item &&
+      'start' in item &&
+      'end' in item &&
+      typeof item.start === 'number' &&
+      typeof item.end === 'number'
+    )
+      found.push(item as Located);
+  }
+  for (const [key, child] of Object.entries(node)) {
+    if (
+      [
+        'tokens',
+        'comments',
+        'leadingComments',
+        'innerComments',
+        'trailingComments',
+        'loc',
+        'extra',
+        'errors',
+      ].includes(key)
+    )
+      continue;
+    if (Array.isArray(child)) child.forEach(add);
+    else add(child);
+  }
+  return found;
+}
+function contains(outer: Span, inner: Span) {
+  return outer.start <= inner.start && outer.end >= inner.end;
+}
+function label(t: Token) {
+  return typeof t.type === 'string' ? t.type : t.type.label;
+}
+const literal = /^(?:string|template|regexp|jsxText|invalidTemplate)$/;
+const comment = /^Comment/;
+const identifier = /^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u;
+
+export function indexSource(source: string, language: string) {
+  const jsx = language.endsWith('react') || language === 'javascript';
+  const file = parse(source, {
+    sourceType: 'unambiguous',
+    errorRecovery: true,
+    tokens: true,
+    attachComment: false,
+    allowReturnOutsideFunction: true,
+    plugins: [
+      'decorators-legacy',
+      ...(jsx ? ['jsx' as const] : []),
+      ...(language.startsWith('typescript') ? ['typescript' as const] : []),
+    ],
+  });
+  const tokens = file.tokens as Token[];
+  const raw = (s: Span) => source.slice(s.start, s.end);
+  const masked = source.split('');
+  for (const token of tokens) {
+    const kind = label(token);
+    if (comment.test(kind) || literal.test(kind) || kind === '#!...') {
+      masked.fill(' ', token.start, token.end);
+      if (literal.test(kind)) masked[token.start] = '…';
+    }
+  }
+  const safe = masked.join('');
+  const piece = (s: Span) => safe.slice(s.start, s.end).replace(/\s+/g, ' ').trim();
+  const bindings: Binding[] = [];
+  const pending: [Located, Span][] = [[file.program as Located, { start: 0, end: source.length }]];
+  while (pending.length) {
+    const [node, scope] = pending.pop()!;
+    const add = (name: string, text: string) => {
+      if (text && !sensitive(text))
+        bindings.push({ name, text, start: node.start, end: node.end, scope });
+    };
+    if (
+      node.type === 'ImportDeclaration' &&
+      /^[\w@./-]{1,100}$/.test(node.source.value) &&
+      !node.source.value.startsWith('/')
+    ) {
+      for (const spec of node.specifiers)
+        add(spec.local.name, 'import ' + piece(spec as Located) + ' from ' + node.source.value);
+    } else if (node.type === 'VariableDeclarator') {
+      const value = node.init;
+      const mod =
+        value?.type === 'CallExpression' &&
+        value.callee.type === 'Identifier' &&
+        value.callee.name === 'require'
+          ? value.arguments[0]
+          : undefined;
+      if (
+        mod?.type === 'StringLiteral' &&
+        /^[\w@./-]{1,100}$/.test(mod.value) &&
+        !mod.value.startsWith('/')
+      ) {
+        const names = piece(node.id as Located).match(/[\w$]+/g) ?? [];
+        for (const name of names)
+          add(name, piece(node.id as Located) + ' = require(' + mod.value + ')');
+      } else if (node.id.type === 'Identifier') {
+        const header = piece({
+          start: node.start,
+          end: Math.min(node.start + 130, node.end),
+        }).split('{')[0]!;
+        add(node.id.name, header);
+      }
+    } else if (
+      (node.type === 'FunctionDeclaration' ||
+        node.type === 'ClassDeclaration' ||
+        node.type === 'TSInterfaceDeclaration' ||
+        node.type === 'TSTypeAliasDeclaration') &&
+      node.id
+    ) {
+      add(
+        node.id.name,
+        piece({ start: node.start, end: Math.min(node.end, node.start + 140) }).split('{')[0]!,
+      );
+    }
+    for (const child of children(node))
+      pending.push([child, node.type === 'BlockStatement' ? node : scope]);
+  }
+
+  return function extract(target: Target): CodeContext | undefined {
+    const { start, end, selection, maxContextSize: limit } = target;
+    if (end <= start || end > source.length || end - start > limit || sensitive(raw(target)))
+      return;
+    const token = tokens.find((t) => t.start <= start && t.end > start);
+    let role = 'selected code';
+    let symbol = 'selection';
+    let optInText = false;
+    if (!selection) {
+      if (!token) return;
+      const kind = label(token);
+      symbol = raw(target);
+      if (!identifier.test(symbol) || symbol.length > 90) return;
+      if (comment.test(kind) || literal.test(kind)) {
+        if (comment.test(kind) ? !target.includeComments : !target.includeStringLiterals) return;
+        if (
+          sensitive(raw(token)) ||
+          sensitive(source.slice(Math.max(0, token.start - 80), token.end))
+        )
+          return;
+        role = comment.test(kind) ? 'comment' : 'string literal';
+        optInText = true;
+      } else {
+        if (token.start !== start || token.end !== end) return;
+        const isKeyword =
+          (typeof token.type === 'object' && !!token.type.keyword) ||
+          /^(?:async|await|of|as|type|interface|implements|readonly|declare|satisfies|keyof|infer|namespace|abstract|private|protected|public|static)$/.test(
+            symbol,
+          );
+        if (isKeyword && !target.includeKeywords) return;
+        role = isKeyword ? 'keyword' : 'identifier';
+      }
+    }
+    if (
+      tokens.some(
+        (t) => literal.test(label(t)) && t.start < end && t.end > start && sensitive(raw(t)),
+      )
+    )
+      return;
+    const path: Located[] = [];
+    let current: Located | undefined = file.program as Located;
+    while (current) {
+      path.push(current);
+      current = children(current).find((n) => contains(n, target));
+    }
+    const enclosing: string[] = [];
+    let local: Span = target;
+    for (const node of path.reverse()) {
+      if (!selection && !optInText) {
+        if (
+          (node.type === 'ObjectProperty' || node.type === 'ObjectMethod') &&
+          contains(node.key as Located, target)
+        )
+          role = 'object property';
+        if (
+          (node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') &&
+          contains(node.property as Located, target)
+        )
+          role = 'member';
+        if (
+          (node.type === 'CallExpression' || node.type === 'OptionalCallExpression') &&
+          node.callee.end === end
+        )
+          role = 'method or function call';
+      }
+      if (enclosing.length < 4) {
+        let name = '';
+        if (node.type === 'NewExpression' || node.type === 'CallExpression')
+          name =
+            (node.type === 'NewExpression' ? 'new ' : '') + piece(node.callee as Located) + '(…)';
+        if (node.type === 'ObjectProperty') name = piece(node.key as Located) + ':';
+        if (node.type === 'VariableDeclarator') name = piece(node.id as Located) + ' =';
+        if (node.type === 'FunctionDeclaration') name = 'function ' + (node.id?.name ?? '');
+        if (name && name.length <= 80) enclosing.unshift(name);
+      }
+      if (
+        !selection &&
+        node.end - node.start <= Math.min(600, limit / 2) &&
+        [
+          'ObjectProperty',
+          'ObjectExpression',
+          'MemberExpression',
+          'OptionalMemberExpression',
+          'CallExpression',
+          'OptionalCallExpression',
+          'NewExpression',
+          'VariableDeclarator',
+          'ReturnStatement',
+          'BinaryExpression',
+          'TSTypeAnnotation',
+          'TSPropertySignature',
+          'JSXOpeningElement',
+          'AssignmentExpression',
+          'AwaitExpression',
+          'ImportSpecifier',
+        ].includes(node.type)
+      ) {
+        if (local === target || (local.end - local.start < 90 && node.end - node.start < 250))
+          local = node;
+      }
+    }
+    let snippet = piece(local);
+    if (!selection && local === target && !optInText) {
+      const from = Math.max(source.lastIndexOf('\n', start - 1) + 1, start - 85);
+      const next = source.indexOf('\n', end);
+      snippet = piece({ start: from, end: Math.min(next < 0 ? source.length : next, end + 110) });
+    }
+    if (optInText && token)
+      snippet = source.slice(Math.max(token.start, start - 60), Math.min(token.end, end + 60));
+    if (
+      !snippet ||
+      (!selection &&
+        snippet === source.trim() &&
+        local.start === 0 &&
+        local.end === source.length &&
+        source.length > 140) ||
+      sensitive(snippet) ||
+      sensitive(enclosing.join(' '))
+    )
+      return;
+    const evidence: string[] = [];
+    let names = new Set((snippet + ' ' + enclosing.join(' ')).match(/[\w$]+/g));
+    for (let depth = 0; depth < 2; depth++) {
+      const next = new Set<string>();
+      for (const binding of bindings) {
+        if (
+          !names.has(binding.name) ||
+          !contains(binding.scope, target) ||
+          contains(local, binding) ||
+          evidence.includes(binding.text)
+        )
+          continue;
+        if (evidence.length >= 5 || binding.text.length > 180) continue;
+        evidence.push(binding.text);
+        for (const name of binding.text.match(/[\w$]+/g) ?? []) next.add(name);
+      }
+      names = next;
+    }
+    const context = { language, symbol, role, enclosing, evidence, snippet };
+    while (JSON.stringify(context).length > limit && evidence.length) evidence.pop();
+    while (JSON.stringify(context).length > limit && enclosing.length) enclosing.shift();
+    if (JSON.stringify(context).length > limit || sensitive(JSON.stringify(context))) return;
+    return context;
+  };
+}
