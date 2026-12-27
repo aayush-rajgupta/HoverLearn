@@ -1,4 +1,5 @@
-import { showWalkthrough } from './walkthrough';
+import { WalkthroughPanel } from './panel';
+import { formatWalkthrough, showWalkthrough } from './walkthrough';
 import { ExplanationError } from '../ai/provider';
 import * as vscode from 'vscode';
 import type { Diagnostics } from '../diagnostics';
@@ -12,6 +13,7 @@ interface Selected {
   text: vscode.MarkdownString;
 }
 export class HoverProvider implements vscode.HoverProvider {
+  private readonly panel = new WalkthroughPanel();
   private selected?: Selected;
   private pending?: {
     source: vscode.CancellationTokenSource;
@@ -25,14 +27,19 @@ export class HoverProvider implements vscode.HoverProvider {
     readonly service: ExplanationService,
     private readonly log: Pick<Diagnostics, 'report' | 'timing'>,
   ) {
-    this.change = service.provider.onDidChange(() => this.clearSelection());
+    this.change = service.provider.onDidChange(() => {
+      this.clearSelection();
+      this.panel.dispose();
+    });
   }
   clearSelection() {
+    this.panel.cancel();
     this.pending?.source.cancel();
     clearTimeout(this.expiry);
     this.selected = undefined;
   }
   dispose() {
+    this.panel.dispose();
     this.change.dispose();
     this.clearSelection();
     this.service.dispose();
@@ -128,7 +135,15 @@ export class HoverProvider implements vscode.HoverProvider {
       )
         return;
       if (!text) throw new ExplanationError('context');
-      if (typeof text === 'string') return await showWalkthrough(text, source.token);
+      if ('sections' in text) {
+        if (this.service.options.walkthroughView === 'text')
+          return await showWalkthrough(
+            formatWalkthrough(text, this.service.provider.name),
+            source.token,
+          );
+        return this.panel.show(this.service, doc, range, text);
+      }
+      if (!('value' in text)) return;
       this.selected = { doc, version, range, text, selection };
       this.expiry = setTimeout(() => this.clearSelection(), 3000);
       await vscode.commands.executeCommand('editor.action.showHover');

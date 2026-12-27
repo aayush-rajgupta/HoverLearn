@@ -1,4 +1,4 @@
-# HoverLearn 1.0.0 submission draft
+# HoverLearn 1.1.0 submission draft
 
 ## Marketplace listing
 
@@ -6,7 +6,7 @@
 
 Learn what code means in context with concise AI explanations alongside IntelliSense.
 
-Hover over an unfamiliar method or select a whole function. Read a brief example in the editor or follow the execution flow in a read-only walkthrough. Choose a local Ollama model or connect your preferred service. Start with selection-only mode to control when code is sent.
+Hover over an unfamiliar method or select a whole function. Read a brief example in the editor or follow the execution flow in an interactive walkthrough. Choose a local Ollama model or connect your preferred service. Start with selection-only mode to control when code is sent.
 
 Categories are Education, Programming Languages and AI. Keywords, icon, platform shortcuts and settings come from package.json. Use the native editor screenshots in resources with their simulated-response captions.
 

@@ -1,0 +1,135 @@
+import * as vscode from 'vscode';
+import { randomUUID } from 'node:crypto';
+import type { Explanation } from '../ai/response';
+import { describe } from '../diagnostics';
+import type { ExplanationService } from './explanationService';
+import { formatWalkthrough } from './walkthrough';
+import { renderPanel } from './panelView';
+
+interface Snapshot {
+  id: string;
+  service: ExplanationService;
+  doc: vscode.TextDocument;
+  version: number;
+  range: vscode.Range;
+  answer: Explanation;
+}
+
+export class WalkthroughPanel {
+  private panel?: vscode.WebviewPanel;
+  private current?: Snapshot;
+  private pending?: vscode.CancellationTokenSource;
+
+  show(
+    service: ExplanationService,
+    doc: vscode.TextDocument,
+    range: vscode.Range,
+    answer: Explanation,
+  ) {
+    this.cancel();
+    if (!this.panel) {
+      const panel = vscode.window.createWebviewPanel(
+        'hoverlearn.walkthrough',
+        'HoverLearn',
+        { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
+        {
+          enableScripts: true,
+          enableForms: false,
+          enableCommandUris: false,
+          localResourceRoots: [],
+        },
+      );
+      this.panel = panel;
+      panel.onDidDispose(() => {
+        if (this.panel === panel) {
+          this.panel = undefined;
+          this.current = undefined;
+          this.cancel();
+        }
+      });
+      panel.onDidChangeViewState(() => {
+        if (panel.visible && this.pending) this.status('Requesting a fresh explanation…', true);
+      });
+      panel.webview.onDidReceiveMessage((message: unknown) => void this.receive(message));
+    } else this.panel.reveal(this.panel.viewColumn, true);
+    this.render({ id: randomUUID(), service, doc, range, answer, version: doc.version });
+  }
+  private render(snapshot: Snapshot) {
+    this.current = snapshot;
+    const { id, service, doc, range, answer } = snapshot;
+    this.panel!.webview.html = renderPanel(
+      id,
+      doc.getText(range),
+      range.start.line + 1,
+      doc.languageId,
+      answer,
+      service.provider.name,
+    );
+  }
+  private status(text: string, busy = false) {
+    void this.panel?.webview.postMessage({ id: this.current?.id, text, busy });
+  }
+  cancel() {
+    if (!this.pending) return;
+    this.pending.cancel();
+    this.pending = undefined;
+    this.status('Cancelled. Previous explanation kept.');
+  }
+  dispose() {
+    this.cancel();
+    this.panel?.dispose();
+    this.panel = undefined;
+    this.current = undefined;
+  }
+  private async receive(message: unknown) {
+    const snapshot = this.current;
+    if (
+      !snapshot ||
+      !message ||
+      typeof message !== 'object' ||
+      !('id' in message) ||
+      message.id !== snapshot.id ||
+      !('action' in message)
+    )
+      return;
+    const { doc, range, service, answer, version } = snapshot;
+    const action = message.action;
+    if (action === 'cancel') return this.cancel();
+    if (action === 'copyAnswer' || action === 'copyExample' || action === 'copyCode') {
+      if (action === 'copyCode' && (doc.isClosed || doc.version !== version))
+        return this.status('Source changed. Explain the selection again.');
+      const text =
+        action === 'copyCode'
+          ? doc.getText(range)
+          : action === 'copyExample'
+            ? answer.example
+            : formatWalkthrough(answer, service.provider.name);
+      try {
+        await vscode.env.clipboard.writeText(text);
+        if (this.current === snapshot) this.status('Copied.', !!this.pending);
+      } catch {
+        if (this.current === snapshot) this.status('Clipboard unavailable.', !!this.pending);
+      }
+      return;
+    }
+    if (action !== 'retry' || this.pending) return;
+    if (doc.isClosed || doc.version !== version)
+      return this.status('Source changed. Explain the selection again.');
+    const source = new vscode.CancellationTokenSource();
+    this.pending = source;
+    this.status('Requesting a fresh explanation…', true);
+    try {
+      const result = await service.explain(doc, range, true, source.token, true);
+      if (this.current !== snapshot || source.token.isCancellationRequested) return;
+      if (!result || !('sections' in result) || doc.isClosed || doc.version !== version)
+        return this.status('Source changed. Explain the selection again.');
+      this.render({ ...snapshot, id: randomUUID(), answer: result });
+    } catch (error) {
+      if (this.current === snapshot && !source.token.isCancellationRequested)
+        this.status(error instanceof vscode.CancellationError ? 'Cancelled.' : describe(error));
+    } finally {
+      if (this.pending === source) this.pending = undefined;
+      source.dispose();
+    }
+  }
+}

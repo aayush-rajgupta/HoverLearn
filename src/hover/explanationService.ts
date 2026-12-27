@@ -1,4 +1,3 @@
-import { formatWalkthrough } from './walkthrough';
 import * as vscode from 'vscode';
 import type { Options } from '../configuration';
 import { AIProvider, ExplanationError } from '../ai/provider';
@@ -52,12 +51,14 @@ export class ExplanationService {
     range: vscode.Range,
     selection: true,
     token: vscode.CancellationToken,
-  ): Promise<vscode.MarkdownString | string | undefined>;
+    refresh?: boolean,
+  ): Promise<vscode.MarkdownString | Explanation | undefined>;
   async explain(
     doc: vscode.TextDocument,
     range: vscode.Range,
     selection: boolean,
     token: vscode.CancellationToken,
+    refresh = false,
   ) {
     const started = performance.now();
     const options = this.options;
@@ -142,6 +143,7 @@ export class ExplanationService {
           source.token,
           wait,
           {
+            refresh,
             selectionText: selection ? doc.getText(range) : undefined,
             onMiss: () => {
               missAt = performance.now();
@@ -181,7 +183,7 @@ export class ExplanationService {
       if (stale()) return;
       const formatting = performance.now();
       const markdown = answer.sections
-        ? formatWalkthrough(answer, this.provider.name)
+        ? answer
         : formatExplanation(context, answer, this.provider.name);
       this.diagnostics?.response({
         source: cached ? 'cache' : 'live AI',

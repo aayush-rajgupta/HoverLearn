@@ -8,7 +8,7 @@ Both screenshots show real VS Code editors with synthetic code and simulated res
 
 ## Get started
 
-1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.0.0.vsix`.
+1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.1.0.vsix`.
 2. Open a trusted JavaScript, JSX, TypeScript or TSX project. Open the Command Palette with ⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux. Run **HoverLearn: Get Started**.
 3. Choose Ollama, GitHub Copilot, Gemini, Groq, OpenRouter, OpenAI or a custom OpenAI-compatible server. Follow the [provider guide](PROVIDERS.md). You can use an installed local Ollama model without a paid subscription or HoverLearn account.
 4. Start with **Selection Only**. Select code and run **HoverLearn: Explain Selection**. For automatic explanations, run **HoverLearn: Enable**.
@@ -69,9 +69,13 @@ Select an expression, line, block, function or class. Right-click and choose **H
 
 On Windows and Linux, `Ctrl+.` remains available for Quick Fix. Other extensions and user bindings may override these defaults.
 
-Short answers use the native hover. A block or longer selection opens a read-only **Explanation.txt** beside the source, with purpose, flow, syntax, inputs, outputs, side effects and an optional example. It stays open when the pointer moves. Close the tab when done. It is a snapshot and does not update after edits or persist across restarts.
+Short answers use the native hover. Larger selections open one reusable **HoverLearn** panel beside your editor. Follow the numbered execution steps, compare the example with the highlighted selection and check inputs, outputs and side effects. Line numbers refer to the original selection.
 
-![Selected activeNames function beside a read-only explanation of filter and map](resources/walkthrough.png)
+![HoverLearn walkthrough with highlighted source, execution steps and an input and output example](resources/walkthrough.png)
+
+Choose **Overview**, **Guided** or **Detailed** to change the visible sections without another model request. Expand individual sections with Enter or Space. Copy the original code, explanation or example separately. **Retry** sends the original selection again and can use provider quota. **Cancel** keeps the previous answer. After editing the source, run Explain Selection again.
+
+For a read-only text tab, set `hoverlearn.walkthroughView` to `text`. The default is `panel`.
 
 Focus stays in the source editor. Use **View: Focus Next Editor Group** to navigate to the explanation with the keyboard.
 
@@ -98,7 +102,7 @@ All commands use the **HoverLearn** prefix.
 | Forget Authorization             | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                                      |
 | Enable                           | Turn on automatic hovers or start authorization if needed.                                                                                    |
 | Disable                          | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                        |
-| Explain Selection                | Explain the selection or cursor symbol in a hover or read-only editor.                                                                        |
+| Explain Selection                | Explain the selection or cursor symbol in a hover, panel or text tab.                                                                         |
 | Clear Explanation Cache          | Cancel work and release cached answers and local parsing state.                                                                               |
 | Customize Keyboard Shortcuts     | Open the native Keyboard Shortcuts editor filtered to HoverLearn.                                                                             |
 | Open Settings                    | Filter the Settings editor to HoverLearn.                                                                                                     |
@@ -119,6 +123,7 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | `cacheExpiration`       | `30`                                                             | Lifetime in minutes, from 1 to 1,440.                                                                                                |
 | `rateLimit`             | `10`                                                             | Per provider per window per rolling minute. One slot is reserved for selection. A limit of 1 disables new automatic requests.        |
 | `maxContextSize`        | `2000`                                                           | Serialized code context in characters, from 300 to 8,000. Prompt instructions are additional.                                        |
+| `walkthroughView`       | `panel`                                                          | Use `text` for the plain-text walkthrough.                                                                                           |
 | `requestTimeout`        | `15000`                                                          | Model timeout in ms, from 1,000 to 60,000.                                                                                           |
 | `includeKeywords`       | `true`                                                           | Allow language keywords.                                                                                                             |
 | `includeComments`       | `false`                                                          | Allow a small comment excerpt when hovering a word inside it.                                                                        |
@@ -133,7 +138,7 @@ Keep the prior VSIX. Install the new file in the same profile and reload the win
 - **Provider setup** — Check the server, account and model in [the setup guide](PROVIDERS.md). Check available credits before retrying. For a slow local model, raise `hoverlearn.requestTimeout` up to 60 seconds.
 - **Protected target** — Check exclusions and the file type. Try a complete expression away from credentials. Masked literals alone cannot be explained. If unrelated syntax breaks recovery, finish open strings or blocks. Large selections must fit alongside context. Reduce the selection before raising the limit.
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.0.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.1.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.

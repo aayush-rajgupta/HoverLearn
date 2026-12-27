@@ -137,7 +137,49 @@ suite('Interactive explanations', () => {
     assert.equal(isRetryable(new ContextFailure('sensitive')), false);
     assert.equal(isRetryable(new ExplanationError('network')), true);
   });
+  test('walkthrough panel is reused, cached and closed on provider switch', async () => {
+    const editor = await open(block);
+    const panels = () =>
+      vscode.window.tabGroups.all
+        .flatMap((g) => g.tabs)
+        .filter((t) => t.input instanceof vscode.TabInputWebview && t.label === 'HoverLearn');
+    await hover.explainSelection(editor, token.token);
+    for (let i = 0; i < 50 && !panels().length; i++) await sleep(30);
+    assert.equal(panels().length, 1);
+    const first = panels()[0];
+    await hover.explainSelection(editor, token.token);
+    assert.equal(calls.length, 1);
+    assert.equal(panels()[0], first);
+    events.fire();
+    for (let i = 0; i < 50 && panels().length; i++) await sleep(30);
+    assert.equal(panels().length, 0);
+  });
+  test('panel retries bypass cache, ignore stale actions, deduplicate and cancel', async () => {
+    const editor = await open(block);
+    await hover.explainSelection(editor, token.token);
+    const panel = hover['panel'];
+    const snapshot = panel['current']!;
+    const id = snapshot.id;
+    await panel['receive']({ id: 'stale', action: 'retry' });
+    await panel['receive']({ id, action: 'untrusted' });
+    assert.equal(calls.length, 1);
+    wait = 300;
+    const retry = panel['receive']({ id, action: 'retry' });
+    await panel['receive']({ id, action: 'retry' });
+    for (let i = 0; i < 50 && calls.length < 2; i++) await sleep(10);
+    assert.equal(calls.length, 2);
+    await panel['receive']({ id, action: 'cancel' });
+    await retry;
+    assert.equal(panel['current'], snapshot);
+    assert.equal(panel['pending'], undefined);
+    wait = 2;
+    await panel['receive']({ id, action: 'retry' });
+    assert.notEqual(panel['current']?.id, id);
+    assert.equal(calls.length, 3);
+    assert.equal(editor.document.getText(), block);
+  });
   test('long requests persist beside the unchanged source', async () => {
+    hover.service.options.walkthroughView = 'text';
     const editor = await open(block);
     await hover.explainSelection(editor, token.token);
     const result = vscode.window.visibleTextEditors.find(

@@ -116,6 +116,7 @@ export class RequestManager {
     token: vscode.CancellationToken,
     wait: number,
     options?: {
+      refresh?: boolean;
       validate?: (raw: string) => string;
       /** Included only in the local digest, never forwarded to the model. */
       selectionText?: string;
@@ -128,7 +129,7 @@ export class RequestManager {
     const key = createHash('sha256')
       .update(JSON.stringify([providerId, model.id, prompt, options?.selectionText]))
       .digest('hex');
-    const hit = this.cache.get(key);
+    const hit = options?.refresh ? undefined : this.cache.get(key);
     if (hit !== undefined) {
       options?.onResult?.('cache');
       return hit;

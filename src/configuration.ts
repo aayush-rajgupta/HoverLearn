@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import type { Detail } from './ai/prompt';
 export const languages = ['javascript', 'typescript', 'javascriptreact', 'typescriptreact'];
 export interface Options {
+  walkthroughView: 'panel' | 'text';
   enabled: boolean;
   excludedPaths: string[];
   languages: string[];
@@ -36,6 +37,7 @@ export function configuration(): Options {
     excludedPaths: Array.isArray(excluded)
       ? excluded.filter((v) => typeof v === 'string' && v.trim())
       : [],
+    walkthroughView: read<string>('walkthroughView', 'panel') === 'text' ? 'text' : 'panel',
     enabled: read('enabled', false),
     languages: Array.isArray(ids) ? languages.filter((id) => ids.includes(id)) : [],
     detailLevel: detail === 'balanced' || detail === 'detailed' ? detail : 'concise',

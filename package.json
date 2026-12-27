@@ -2,7 +2,7 @@
   "name": "hoverlearn",
   "displayName": "HoverLearn",
   "description": "Learn what code means in context with concise AI explanations alongside IntelliSense.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
   "license": "MIT",
@@ -256,6 +256,16 @@
             "minLength": 1
           },
           "description": "Block these literal file or folder paths in both modes. Matches complete segments anywhere, ignoring case. Use slashes, without wildcards."
+        },
+        "hoverlearn.walkthroughView": {
+          "type": "string",
+          "enum": [
+            "panel",
+            "text"
+          ],
+          "default": "panel",
+          "scope": "application",
+          "description": "Open longer explanations in the interactive panel or a read-only text tab."
         }
       }
     },

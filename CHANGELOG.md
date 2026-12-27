@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — Interactive walkthroughs
+
+- Show longer explanations beside the editor in a reusable, theme-aware panel with highlighted source, original line references, execution steps and examples.
+- Add local depth presets, collapsible sections, copy controls and cancellable retry. Keep compact hovers and an optional plain-text view.
+- Restrict webview resources and messages, escape source and model content, and discard the panel on provider changes.
+
 ## 1.0.0 — Prepared for release
 
 - Choose Copilot, Ollama, Gemini, Groq, OpenRouter, OpenAI or a compatible server. Discover models, test connections and save credentials through VS Code.

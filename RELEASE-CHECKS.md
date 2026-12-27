@@ -113,3 +113,11 @@ On 1.151.1 the final 25 ms simulation measured 37.87 ms context, 26.00 ms genera
 All 66 fixtures matched their expected local classification. A small adversarial review used hand-written replies for cases 1, 2, 5, 39 and 40. The validator preserved correct trim and doubling examples, discarded a trim example that removed an internal space and suppressed an example for a disabled setter. Deliberately false prose calling an ambiguous iterator-style next() an Express handler passed structural validation. Manual scores on the rendered content were 4/5 for context, 4/5 for correctness, 5/5 for clarity and 3/5 for example usefulness including appropriate omission. These are checks on constructed answers, not an estimate of model quality. Live accuracy, costs and latency remain unmeasured.
 
 The production audit reported zero findings. Seven moderate development findings remain. Do not classify this build as publicly verified until the [publication gates](RELEASE.md#publication-gates) are met.
+
+## 1.1.0 interactive panel verification
+
+On macOS, 227 tests passed on each of VS Code 1.110.0 and 1.151.1. Temporary VSIX installations opened both the interactive panel and optional text view. The main profile registry reported 1.1.0 with all 28 runtime and Babel files matching the archive. Three builds including a fresh npm ci checkout matched SHA-256 `33b653ec23a3d4a91f504d6de81d66e7908a67f435300bca3b0854a38e5dcdba`.
+
+The actual development host rendered the panel in [dark](resources/walkthrough.png), [light](docs/panel/light.png) and [high contrast](docs/panel/contrast.png) themes using synthetic code and a simulated provider. The host tests check panel reuse, cancellation, stale actions, retries and provider changes. The rendering tests inspect keyboard semantics, theme variables, escaped content and CSP. They do not measure screen-reader behavior. Verify clipboard actions, keyboard navigation, zoom, screen readers and live providers on the target desktops before publication.
+
+A local Node microbenchmark generated panel markup for a repeated 6,710-character JS selection in 0.38 ms median and 0.92 ms at the 95th percentile across 100 runs after 20 warmups. This excludes webview startup, layout, painting and generation. Diagnostics measures the explanation service before panel rendering.

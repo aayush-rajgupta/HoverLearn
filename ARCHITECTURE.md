@@ -1,6 +1,6 @@
 # Architecture and verification
 
-HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, twelve commands and user-level settings. There is no webview, backend or separate conversation.
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, twelve commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
 
 ## Request path
 
@@ -18,7 +18,9 @@ The existing `hoverlearn.enabled` option already controls automatic generation i
 
 The parser preserves selection line breaks and uses normal hover evidence for single identifiers. Multiple lines, blocks, control flow, functions, classes or snippets over 150 normalized characters trigger a walkthrough. The existing serialized budget applies to every mode. Excess context fails closed. The prompt requests five bounded text fields and one optional example. Missing or unsafe required fields trigger an explicit error and retry instead of a cached answer.
 
-A [virtual document](https://code.visualstudio.com/api/extension-guides/virtual-documents) gives longer answers a keyboard-accessible, read-only, themed editor without running generated HTML or Markdown. The provider retains the text only during opening. VS Code owns the open snapshot. The native short hover uses the existing three-second selection handoff.
+The service returns a validated walkthrough object for long selections. The default `WalkthroughPanel` reuses one editor beside the source. A local tokenizer colors bounded code, and ordered sentences form a connected sequence only for multi-step flows. Depth presets change disclosure state locally. The alternative [virtual document](https://code.visualstudio.com/api/extension-guides/virtual-documents) uses the same plain-text formatter as Copy answer. Native short answers keep the three-second selection handoff.
+
+The panel denies resource access by default and permits only nonce-bound local styles and script. All variable text is escaped. A per-render ID ties copy, retry and cancel messages to a host-owned snapshot. Retry checks the document version, skips the cached answer and keeps the usual validation, deduplication, cancellation and provider limits. Switching providers disposes the panel.
 
 ## Local evidence and presentation
 

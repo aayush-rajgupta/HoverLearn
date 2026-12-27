@@ -113,6 +113,15 @@ export async function run() {
         original.positionAt(code.length),
       );
       await interactive.explainSelection(editor, cancel.token);
+      const panel = () =>
+        vscode.window.tabGroups.all
+          .flatMap((g) => g.tabs)
+          .find((t) => t.input instanceof vscode.TabInputWebview && t.label === 'HoverLearn');
+      for (let i = 0; i < 50 && !panel(); i++) await sleep(30);
+      assert.ok(panel());
+      console.log('VSIX_OK interactive panel');
+      simulated.options.walkthroughView = 'text';
+      await interactive.explainSelection(editor, cancel.token);
       const view = vscode.window.visibleTextEditors.find(
         (e) => e.document.uri.scheme === 'hoverlearn',
       );
