@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-12-27
+
+- Changed the default Explain Selection shortcut on macOS to Control+Period (`Ctrl+.`). Windows and Linux keep Ctrl+K, then Shift+H.
+
 ## 0.4.0 — 2026-12-27
 
 - Renamed the existing selection command to **Explain Selection** and added a configurable shortcut, cursor fallback and editor menu access.

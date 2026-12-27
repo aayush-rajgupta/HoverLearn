@@ -2,7 +2,7 @@
   "name": "hoverlearn",
   "displayName": "HoverLearn",
   "description": "Learn what code means in context with concise AI explanations alongside IntelliSense.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
   "license": "MIT",
@@ -233,7 +233,7 @@
       {
         "command": "hoverlearn.explainSelection",
         "key": "ctrl+k shift+h",
-        "mac": "cmd+k shift+h",
+        "mac": "ctrl+.",
         "when": "editorTextFocus && editorLangId =~ /^(javascript|typescript)(react)?$/"
       }
     ]

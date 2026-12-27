@@ -32,7 +32,11 @@ suite('Interactive explanations', () => {
     );
     const binding = manifest.keybindings.find((item: vscode.Command) => item.command === id);
     assert.equal(binding.key, 'ctrl+k shift+h');
-    assert.equal(binding.mac, 'cmd+k shift+h');
+    assert.equal(binding.mac, 'ctrl+.');
+    assert.equal(
+      manifest.keybindings.filter((item: vscode.Command) => item.command === id).length,
+      1,
+    );
     assert.match(binding.when, /editorTextFocus/);
     assert.ok(manifest.menus['editor/context'].some((item: vscode.Command) => item.command === id));
   });
@@ -182,7 +186,7 @@ suite('Interactive explanations', () => {
     assert.match(ctx.snippet, /return\s*\n/);
     assert.doesNotMatch(ctx.snippet, /privateNote/);
   });
-  test('native default keybindings do not assign the chord to another command', async () => {
+  test('native default keybindings have no overlapping platform shortcut', async () => {
     await vscode.commands.executeCommand('workbench.action.openDefaultKeybindingsFile');
     for (
       let i = 0;
@@ -193,11 +197,20 @@ suite('Interactive explanations', () => {
       await sleep(30);
     const text = vscode.window.activeTextEditor!.document.getText();
     assert.match(text, /workbench.action.showCommands/);
-    const matches = text.split('\n').filter((line) => /"(?:cmd|ctrl)\+k shift\+h"/i.test(line));
-    assert.ok(
-      matches.every((line) => line.includes('hoverlearn.explainSelection')),
-      matches.join('\n'),
-    );
+    const shortcut =
+      process.platform === 'darwin' ? /"ctrl\+(?:\.|\[period\])(?: |")/i : /"ctrl\+k shift\+h"/i;
+    const matches = text.split(/(?=\{\s*"key"\s*:)/).filter((entry) => shortcut.test(entry));
+    assert.ok(matches.some((entry) => entry.includes('"hoverlearn.explainSelection"')));
+    for (const entry of matches) {
+      if (entry.includes('"hoverlearn.explainSelection"')) {
+        assert.match(entry, /editorLangId =~ .*javascript.*typescript/);
+        continue;
+      }
+      // VS Code also lists the non-Mac Markdown editor shortcut on macOS.
+      assert.equal(process.platform, 'darwin', entry);
+      assert.match(entry, /"markdown\.editor\.openInsertMenu"/);
+      assert.match(entry, /"when":\s*"false"/);
+    }
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
   });
 

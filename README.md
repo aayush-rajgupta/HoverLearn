@@ -48,7 +48,7 @@ book.author; // { _id: "u1", name: "Mia" }
 ## Install and get started
 
 1. Use desktop VS Code 1.110 or later with GitHub Copilot model access. Sign in to GitHub in VS Code. No separate API key is required.
-2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.4.0.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.4.0.vsix`.
+2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.4.1.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.4.1.vsix`.
 3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Choose **Authorize & Remember** to reuse the same Copilot model after restarts and in new trusted windows in this profile. Choose **This Window Only** to clear any saved choice and connect just for this session. Grant access if VS Code prompts.
 4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selection**. The automatic setting is saved globally.
 5. Hover over a symbol or select a short expression and use the editor context menu. Keep the selection in place until the answer appears.
@@ -57,14 +57,14 @@ Explicit authorization uses one short request containing no source. Restoring th
 
 ## Explain Selection
 
-Select an expression, line, block, function or class. Right-click and choose **HoverLearn: Explain Selection**, use the Command Palette, or press the two-part shortcut. With an empty selection, put the cursor on a word.
+Select an expression, line, block, function or class. Right-click and choose **HoverLearn: Explain Selection**, use the Command Palette, or use the platform shortcut. With an empty selection, put the cursor on a word.
 
-| Platform          | First press | Then press |
-| ----------------- | ----------- | ---------- |
-| macOS             | ⌘K          | ⇧H         |
-| Windows and Linux | Ctrl+K      | Shift+H    |
+| Platform          | Default shortcut          |
+| ----------------- | ------------------------- |
+| macOS             | Control+Period (`Ctrl+.`) |
+| Windows and Linux | Ctrl+K, then Shift+H      |
 
-Release the first chord before pressing the second. Change it in **Preferences: Open Keyboard Shortcuts** by searching for `hoverlearn.explainSelection`. Other extensions and user bindings may override it.
+On Windows and Linux, `Ctrl+.` remains available for Quick Fix. Customize Explain Selection in **Preferences: Open Keyboard Shortcuts** by searching for `hoverlearn.explainSelection`. Other extensions and user bindings may override it.
 
 Short answers use the native hover. A block or longer selection opens a read-only **Explanation.txt** beside the source, with purpose, flow, syntax, inputs, outputs, side effects and an optional example. It stays open when the pointer moves. Close the tab when done. It is a snapshot and does not update after edits or persist across restarts.
 
@@ -109,7 +109,7 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 
 ## Troubleshooting
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.4.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.4.1.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.
