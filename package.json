@@ -2,7 +2,7 @@
   "name": "hoverlearn",
   "displayName": "HoverLearn",
   "description": "Learn what code means in context with concise AI explanations alongside IntelliSense.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
   "license": "MIT",
@@ -123,6 +123,21 @@
         "command": "hoverlearn.setup",
         "title": "Get Started",
         "category": "HoverLearn"
+      },
+      {
+        "category": "HoverLearn",
+        "command": "hoverlearn.usage",
+        "title": "AI Usage"
+      },
+      {
+        "category": "HoverLearn",
+        "command": "hoverlearn.resetUsage",
+        "title": "Reset AI Usage"
+      },
+      {
+        "category": "HoverLearn",
+        "command": "hoverlearn.selectModel",
+        "title": "Select Model"
       }
     ],
     "menus": {
@@ -266,6 +281,30 @@
           "default": "panel",
           "scope": "application",
           "description": "Open longer explanations in the interactive panel or a read-only text tab."
+        },
+        "hoverlearn.dailyRequestLimit": {
+          "scope": "application",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "default": 0,
+          "description": "Daily usage limit on AI generation attempts. Zero disables the limit."
+        },
+        "hoverlearn.monthlyRequestLimit": {
+          "scope": "application",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "default": 0,
+          "description": "Monthly usage limit on AI generation attempts. Zero disables the limit."
+        },
+        "hoverlearn.usageWarningPercent": {
+          "scope": "application",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 80,
+          "description": "Warn when this percentage of a usage limit is reached."
         }
       }
     },
@@ -292,5 +331,6 @@
     "groq",
     "openrouter",
     "openai"
-  ]
+  ],
+  "preview": true
 }

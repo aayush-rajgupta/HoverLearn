@@ -80,3 +80,36 @@ suite('Interactive panel rendering', () => {
     assert.doesNotMatch(html, /<ol /);
   });
 });
+
+suite('Beta walkthrough compatibility', () => {
+  const src = 'function add(a,b){return a+b}';
+  const ctx = extract(src, src, { selection: true })!;
+  test('recovers organized response variants without another request', () => {
+    const raw = JSON.stringify({
+      overview: 'Adds values.',
+      steps: ['Read operands.', 'Return the sum.'],
+      syntax: 'Uses +.\nReturns a value.',
+      inputs: 'Two numbers.',
+      sideEffects: 'None.',
+    });
+    const result = parseResponse('Here is the answer:\n```json\n' + raw + '\n```', ctx);
+    assert.equal(result.sections?.flow, 'Read operands. Return the sum.');
+    assert.equal(result.sections?.effects, 'None.');
+  });
+  test('accepts a safe flow and summary without fabricating missing fields', () => {
+    const result = parseResponse('{"explanation":"Adds.","flow":"Return the sum."}', ctx);
+    assert.equal(result.sections?.inputs, '');
+    const html = renderPanel('id', src, 1, 'javascript', result, 'Demo');
+    assert.doesNotMatch(html, /Syntax and concepts|Data and side effects/);
+    assert.match(html, /selectModel/);
+    assert.match(html, /selectProvider/);
+  });
+  test('keeps unsafe and truncated content out', () => {
+    for (const raw of [
+      '{"explanation":"Adds.",',
+      '{"overview":"bad","steps":["command:evil"]}',
+      '{"overview":"bad","flow":["ok",3]}',
+    ])
+      assert.throws(() => parseResponse(raw, ctx));
+  });
+});

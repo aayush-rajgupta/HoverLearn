@@ -5,3 +5,11 @@ Use a supported desktop VS Code, Node 24, npm and Python 3.9+. Run `npm ci`, the
 Start with a failing regression using synthetic code. Keep model access behind the provider interface and simulate network calls. A parser change needs positive and negative cases for masking and scope. Test native UI changes with the keyboard and a high-contrast theme. Do not include customer code, access tokens or raw provider logs in reports.
 
 Use Conventional Commits and follow [the project instructions](AGENTS.md). Include behavior changes, risk, verification and remaining manual checks in the review description. See [release verification](RELEASE-CHECKS.md) for installed tests and [security reporting](SECURITY.md) for sensitive findings.
+
+## Starter tasks
+
+For a first pull request, fork the repository, clone your fork and create a topic branch from main. Open the root folder in VS Code. Read the [request path](ARCHITECTURE.md) before editing. Run the checks above and include a short reproduction with your results. For package changes also run `npm run package` and `npm run test:vsix`.
+
+- **Good first issue · Shadowed names** — Add a synthetic context case under `src/test` where a local callback named next shadows Express middleware. Assert both classifications.
+- **Good first issue · Usage guide** — Add a worked example to PROVIDERS.md showing a cache hit and an unpriced request. Check the arithmetic against `src/test/usage.test.ts`.
+- **Good first issue · Keyboard navigation** — Document a keyboard-only walkthrough in RELEASE-CHECKS.md. Include focus order, retry and high-contrast checks with synthetic data.

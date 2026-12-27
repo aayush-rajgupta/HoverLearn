@@ -1,4 +1,12 @@
-# HoverLearn 1.1.0 submission draft
+# HoverLearn 1.2.0 submission draft
+
+## 1.2.0 — Public beta candidate
+
+- Walkthroughs accept numbered step lists and multiline text from more models. Missing optional sections stay hidden.
+- Change providers or models from a walkthrough. Check plan charges before connecting.
+- Inspect daily and monthly AI usage, set local request caps and reset history.
+
+Beta feedback is especially useful for model response differences and keyboard navigation. Use synthetic examples. Pricing coverage is limited and simultaneous windows can undercount usage.
 
 ## Marketplace listing
 

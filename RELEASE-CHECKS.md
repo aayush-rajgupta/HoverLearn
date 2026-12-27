@@ -121,3 +121,9 @@ On macOS, 227 tests passed on each of VS Code 1.110.0 and 1.151.1. Temporary VSI
 The actual development host rendered the panel in [dark](resources/walkthrough.png), [light](docs/panel/light.png) and [high contrast](docs/panel/contrast.png) themes using synthetic code and a simulated provider. The host tests check panel reuse, cancellation, stale actions, retries and provider changes. The rendering tests inspect keyboard semantics, theme variables, escaped content and CSP. They do not measure screen-reader behavior. Verify clipboard actions, keyboard navigation, zoom, screen readers and live providers on the target desktops before publication.
 
 A local Node microbenchmark generated panel markup for a repeated 6,710-character JS selection in 0.38 ms median and 0.92 ms at the 95th percentile across 100 runs after 20 warmups. This excludes webview startup, layout, painting and generation. Diagnostics measures the explanation service before panel rendering.
+
+## 1.2.0 beta verification
+
+On macOS, 235 simulated tests passed per host on 1.110.0 and 1.151.1. Installed VSIX checks passed on both, including native hover in light, dark and high contrast. The clean npm build matched the 42-entry package payload. The parser and MIT license were present. All 29 runtime and parser files matched the main profile installation.
+
+In a separate main-profile development host the same synthetic walkthrough returned invalid on 1.1.0 and rendered an overview, two steps, inputs, effects and model controls on 1.2.0. The original provider response was unavailable. No live provider call was made. Windows, Linux and live provider quality remain manual checks. npm audit found zero production vulnerabilities and seven moderate development findings.

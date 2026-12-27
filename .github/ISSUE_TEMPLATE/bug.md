@@ -10,3 +10,6 @@ For vulnerabilities use SECURITY.md. Remove private code, paths, API keys and ra
 - Minimal synthetic example and steps
 - Expected behavior and actual result
 - Relevant sanitized diagnostic category or timing
+
+- Walkthrough view, depth and whether the issue repeats after a cache clear
+- Optional cropped screenshot with personal and project details removed

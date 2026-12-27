@@ -8,7 +8,7 @@ Both screenshots show real VS Code editors with synthetic code and simulated res
 
 ## Get started
 
-1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.1.0.vsix`.
+1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.2.0.vsix`.
 2. Open a trusted JavaScript, JSX, TypeScript or TSX project. Open the Command Palette with ⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux. Run **HoverLearn: Get Started**.
 3. Choose Ollama, GitHub Copilot, Gemini, Groq, OpenRouter, OpenAI or a custom OpenAI-compatible server. Follow the [provider guide](PROVIDERS.md). You can use an installed local Ollama model without a paid subscription or HoverLearn account.
 4. Start with **Selection Only**. Select code and run **HoverLearn: Explain Selection**. For automatic explanations, run **HoverLearn: Enable**.
@@ -89,6 +89,16 @@ Run **HoverLearn: Customize Keyboard Shortcuts** in the Command Palette. VS Code
 
 Choose **Remove Keybinding** to unbind a shortcut or **Reset Keybinding** to restore its default. VS Code stores overrides in the current profile. HoverLearn leaves them unchanged across updates.
 
+## Beta usage controls
+
+From a walkthrough or the Command Palette, choose **Select Model** or **Select AI Provider**. Check the model and its plan before confirming. Copilot authorization can send a short probe. Cancel to keep the current connection.
+
+Open **HoverLearn: AI Usage** to compare today and this month by provider and model. Each cache hit represents an avoided request. The dashboard separates reported tokens from estimates. See [pricing and gaps](PROVIDERS.md#usage-and-pricing).
+
+Set `hoverlearn.dailyRequestLimit` or `hoverlearn.monthlyRequestLimit` in User Settings to stop new requests at a local cap. Zero disables that cap. Warnings start at `hoverlearn.usageWarningPercent` (80 by default). Concurrent windows can miss updates. Use provider billing controls for hard spending limits.
+
+Want to help? Try a [starter task](CONTRIBUTING.md#starter-tasks) or report a problem with a synthetic sample. Screenshots illustrate the earlier interface.
+
 ## Commands
 
 All commands use the **HoverLearn** prefix.
@@ -96,6 +106,9 @@ All commands use the **HoverLearn** prefix.
 | Command                          | Behavior                                                                                                                                      |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Get Started / Select AI Provider | Choose the service and model that receive your code.                                                                                          |
+| Select Model                     | Choose a model on the current service.                                                                                                        |
+| AI Usage                         | Inspect local activity and open limit settings.                                                                                               |
+| Reset AI Usage                   | Confirm removal of history and restart local counters.                                                                                        |
 | Test AI Provider                 | Confirm a short code-free request. Provider charges may apply.                                                                                |
 | Authorize AI Provider            | Reconnect the selected provider. Copilot also offers a window-only grant.                                                                     |
 | Diagnostics                      | Show the running version, extension folder name, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
@@ -138,7 +151,7 @@ Keep the prior VSIX. Install the new file in the same profile and reload the win
 - **Provider setup** — Check the server, account and model in [the setup guide](PROVIDERS.md). Check available credits before retrying. For a slow local model, raise `hoverlearn.requestTimeout` up to 60 seconds.
 - **Protected target** — Check exclusions and the file type. Try a complete expression away from credentials. Masked literals alone cannot be explained. If unrelated syntax breaks recovery, finish open strings or blocks. Large selections must fit alongside context. Reduce the selection before raising the limit.
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.1.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.2.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.

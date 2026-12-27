@@ -1,3 +1,4 @@
+import type { Usage } from '../usage';
 import * as vscode from 'vscode';
 import { sensitive } from '../security/privacyGuard';
 import { ExplanationError } from './provider';
@@ -84,6 +85,7 @@ export class HttpClient {
   constructor(
     private readonly send: typeof fetch = fetch,
     private readonly timeout = 60000,
+    readonly usage?: Usage,
   ) {}
 
   async discover(server: Server, token: vscode.CancellationToken) {
@@ -105,6 +107,11 @@ export class HttpClient {
   async generate(config: Connection, prompt: string, token: vscode.CancellationToken) {
     if (config.key && prompt.includes(config.key)) throw new ExplanationError('sensitive');
     if (!validModel(config, config.model)) throw new ExplanationError('unavailable');
+    if (token.isCancellationRequested) throw new vscode.CancellationError();
+    endpoint(config);
+    if (!config.key && config.kind !== 'custom' && config.kind !== 'ollama')
+      throw new ExplanationError('authorization');
+    const finish = this.usage?.begin(config.kind, config.model, prompt);
     const result = await this.request(config, token, {
       model: config.model,
       messages: [{ role: 'user', content: prompt }],
@@ -121,6 +128,16 @@ export class HttpClient {
         ? result.message
         : record(Array.isArray(result.choices) && result.choices[0]).message;
     const text = record(message).content;
+    const stats =
+      result.usage && typeof result.usage === 'object'
+        ? (result.usage as Record<string, unknown>)
+        : {};
+    finish?.(
+      typeof text === 'string' ? text : '',
+      stats.prompt_tokens ?? stats.input_tokens ?? result.prompt_eval_count,
+      stats.completion_tokens ?? stats.output_tokens ?? result.eval_count,
+      stats.cost,
+    );
     if (
       typeof text !== 'string' ||
       !text.trim() ||

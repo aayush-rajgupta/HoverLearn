@@ -1,6 +1,14 @@
+import { ExplanationError } from './ai/provider';
 import * as vscode from 'vscode';
 import type { ProviderHub } from './ai/providers';
-import { configureExternal, pickProvider, progress, setupError, testConnection } from './ai/setup';
+import {
+  switchModel,
+  configureExternal,
+  pickProvider,
+  progress,
+  setupError,
+  testConnection,
+} from './ai/setup';
 import { names, Kind } from './ai/http';
 import { Diagnostics, describe, isRetryable } from './diagnostics';
 import type { HoverProvider } from './hover/hoverProvider';
@@ -14,13 +22,15 @@ export function registerCommands(
     vscode.workspace
       .getConfiguration('hoverlearn')
       .update('enabled', enabled, vscode.ConfigurationTarget.Global);
-  async function authorizeCopilot() {
+  async function authorizeCopilot(forcePicker = false) {
     const accepted = await vscode.window.showInformationMessage(
-      'Allow HoverLearn to use GitHub Copilot?',
+      forcePicker
+        ? 'Choose a Copilot model for HoverLearn?'
+        : 'Allow HoverLearn to use GitHub Copilot?',
       {
         modal: true,
         detail:
-          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. Switching removes any saved non-Copilot connection. Automatic hovers use quota and are ' +
+          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. Switching removes any saved non-Copilot connection. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
           (getHover().service.options.enabled ? 'ON.' : 'off.'),
       },
       'Authorize & Remember',
@@ -28,7 +38,7 @@ export function registerCommands(
     );
     if (!accepted) return;
     return progress('HoverLearn · Connecting to GitHub Copilot', (token) =>
-      provider.authorize(token, accepted === 'Authorize & Remember'),
+      provider.authorize(token, accepted === 'Authorize & Remember', forcePicker),
     );
   }
   let configuring = false;
@@ -75,6 +85,15 @@ export function registerCommands(
   const handlers: Record<string, () => unknown> = {
     authorize,
     selectProvider,
+    selectModel: () =>
+      exclusive(async () => {
+        try {
+          if (provider.id === 'copilot') await authorizeCopilot(true);
+          else await switchModel(provider, getHover().service.options.enabled);
+        } catch (error) {
+          if (!(error instanceof vscode.CancellationError)) log.report(error, true);
+        }
+      }),
     setup: selectProvider,
     testProvider: () =>
       exclusive(async () => {
@@ -142,7 +161,12 @@ export function registerCommands(
           const action = await vscode.window.showWarningMessage(
             'HoverLearn · ' + describe(error),
             ...(isRetryable(error) ? ['Retry'] : []),
+            ...(error instanceof ExplanationError && error.problem === 'invalid'
+              ? ['Select Model']
+              : []),
           );
+          if (action === 'Select Model')
+            return vscode.commands.executeCommand('hoverlearn.selectModel');
           if (action !== 'Retry') return;
         }
       }

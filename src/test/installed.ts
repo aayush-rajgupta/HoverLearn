@@ -26,7 +26,14 @@ export async function run() {
     extension.packageJSON.version,
     createRequire(__filename)('../../package.json').version,
   );
-  for (const name of ['setup', 'selectProvider', 'testProvider'])
+  for (const name of [
+    'setup',
+    'selectProvider',
+    'testProvider',
+    'usage',
+    'resetUsage',
+    'selectModel',
+  ])
     assert.ok(commands.includes('hoverlearn.' + name));
   const binding = extension.packageJSON.contributes.keybindings[0];
   assert.equal(binding.mac, 'ctrl+.');
@@ -89,8 +96,8 @@ export async function run() {
           generate: async (prompt) => {
             assert.match(prompt, /walkthrough/);
             return JSON.stringify({
-              explanation: 'Adds one.',
-              flow: 'Returns the sum.',
+              overview: 'Adds one.',
+              steps: ['Read the input.', 'Returns the sum.'],
               syntax: 'Plus adds.',
               inputs: 'A number in and a number out.',
               effects: 'None.',

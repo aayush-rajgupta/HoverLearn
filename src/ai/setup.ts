@@ -76,6 +76,23 @@ async function chooseModel(provider: ProviderHub, server: Server) {
   });
 }
 
+export async function switchModel(provider: ProviderHub, automatic: boolean) {
+  await provider.switchModel(async (server) => {
+    const model = await chooseModel(provider, server);
+    if (!model || model === server.model) return;
+    const confirm = await vscode.window.showInformationMessage(
+      'Use ' + names[server.kind] + ' with ' + model + '?',
+      {
+        modal: true,
+        detail:
+          'This replaces the current model. Requests may incur charges. Automatic hovers are ' +
+          (automatic ? 'ON.' : 'off.'),
+      },
+      'Switch Model',
+    );
+    return confirm ? model : undefined;
+  });
+}
 export async function configureExternal(provider: ProviderHub, kind: Kind, automatic: boolean) {
   const server: Server = { kind };
   const title = 'HoverLearn · ' + names[kind];

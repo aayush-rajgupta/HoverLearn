@@ -32,3 +32,14 @@ Check the linked provider pages before enabling automatic hovers. Availability, 
 - **Select AI Provider** replaces the previous HTTP connection. **Authorize AI Provider** reconfigures the current provider. **Forget Authorization** removes the active saved connection or remembered Copilot ID. To revoke an issued key or GitHub permission, use the issuing service. Reload other open windows after switching or disconnecting so each uses the latest profile state.
 - Startup restores the selected connection without sending a test prompt. A missing key or unavailable model does not trigger an alternate provider. The service operator controls aliases and backend routing.
 - If access fails, check credentials and billing with the provider. For a missing model, verify chat support and the exact ID. On quota errors, reduce automatic usage and check account limits. For local timeouts, try a smaller model or raise `hoverlearn.requestTimeout`. Cancellation stops waiting and aborts HTTP requests, but a provider may already have processed or billed them.
+
+## Usage and pricing
+
+Standard text estimates in USD per million input / output tokens use exact model IDs.
+
+- OpenAI [gpt-4o-mini](https://developers.openai.com/api/docs/models/gpt-4o-mini) $0.15 / $0.60 and [gpt-4.1-mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) $0.40 / $1.60.
+- Google [gemini-2.5-flash-lite](https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-flash-lite) $0.10 / $0.40.
+- [Groq](https://console.groq.com/docs/models) openai/gpt-oss-120b $0.33 / $0.71 and openai/gpt-oss-20b $0.17 / $0.36.
+- [OpenRouter](https://openrouter.ai/docs/guides/guides/usage-accounting) uses returned usage cost when present.
+
+Prices may change. Free allowances, caching discounts, routing, plan terms and taxes can affect invoices. Partial totals omit unavailable prices, including Copilot. Missing token counts use roughly one token per four characters, which can miss hidden reasoning and protocol overhead. Connection probes and dispatched failed or canceled requests count. Discovery and cache hits do not consume a request. Unfinished calls may have only an input estimate.

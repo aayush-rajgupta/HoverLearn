@@ -60,8 +60,15 @@ export class ProviderHub implements AIProvider {
       ? this.model
       : undefined;
   }
-  async authorize(token: vscode.CancellationToken, remember?: boolean) {
-    const model = await this.copilot.authorize(token, remember);
+  async switchModel(choose: (server: Connection) => Promise<string | undefined>) {
+    const current = this.connection;
+    if (!current || !this.current()) throw new ExplanationError('authorization');
+    const next = await choose(current);
+    if (next && next !== current.model && current === this.connection && this.current())
+      await this.select({ ...current, model: next });
+  }
+  async authorize(token: vscode.CancellationToken, remember?: boolean, forcePicker = false) {
+    const model = await this.copilot.authorize(token, remember, forcePicker);
     if (model && this.active) await this.replace(undefined, true);
     return model;
   }
@@ -81,6 +88,7 @@ export class ProviderHub implements AIProvider {
     this.model = {
       id: slot,
       name: config.model,
+      cached: () => this.client.usage?.cache(config.kind, config.model),
       generate: async (prompt, token) => {
         if (this.generation !== generation || this.current()?.id !== slot)
           throw new ExplanationError('authorization');

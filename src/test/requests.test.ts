@@ -54,6 +54,19 @@ suite('Request lifecycle', () => {
     await send();
     assert.equal(calls, 5);
   });
+  test('only cache hits report savings, excluding shared sends and explicit refresh', async () => {
+    let hits = 0;
+    model.cached = () => {
+      hits++;
+    };
+    await Promise.all([send(), send()]);
+    assert.equal(hits, 0);
+    await send();
+    assert.equal(hits, 1);
+    await requests.request('p', model, 'code', token.token, 0, { refresh: true });
+    assert.equal(hits, 1);
+    assert.equal(calls, 2);
+  });
   test('cancels an accidental hover before spending a request', async () => {
     const result = send('a', 20);
     token.cancel();

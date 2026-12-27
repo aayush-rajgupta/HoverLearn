@@ -145,7 +145,12 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
   if (raw.length > 2000) throw new ExplanationError('invalid');
   let data: unknown;
   try {
-    data = JSON.parse(unfence(raw));
+    const fenced = raw.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/im);
+    data = JSON.parse(fenced?.[1] ?? unfence(raw));
+    if (source.mode === 'walkthrough' && data && typeof data === 'object') {
+      const fields = data as Record<string, unknown>;
+      fields.explanation ??= fields.overview ?? fields.summary;
+    }
   } catch {
     throw new ExplanationError('invalid');
   }
@@ -177,7 +182,11 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
     /\S{65}/u.test(explanation)
   )
     throw new ExplanationError('invalid');
-  function section(value: unknown) {
+  function section(value: unknown, optional = false) {
+    if (optional && (value === undefined || value === null || value === '')) return '';
+    if (Array.isArray(value) && value.every((line) => typeof line === 'string'))
+      value = value.join(' ');
+    if (typeof value === 'string') value = value.replace(/[\r\n\t]+/g, ' ');
     if (
       typeof value !== 'string' ||
       !value.trim() ||
@@ -193,10 +202,10 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
   if (source.mode === 'walkthrough') {
     const fields = data as Record<string, unknown>;
     sections = {
-      flow: section(fields.flow),
-      syntax: section(fields.syntax),
-      inputs: section(fields.inputs),
-      effects: section(fields.effects),
+      flow: section(fields.flow ?? fields.steps ?? fields.executionFlow),
+      syntax: section(fields.syntax ?? fields.concepts, true),
+      inputs: section(fields.inputs ?? fields.inputsAndOutputs, true),
+      effects: section(fields.effects ?? fields.sideEffects, true),
     };
   }
   const name = 'library' in data && typeof data.library === 'string' ? data.library.trim() : '';

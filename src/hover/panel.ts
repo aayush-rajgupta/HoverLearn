@@ -64,6 +64,7 @@ export class WalkthroughPanel {
       doc.languageId,
       answer,
       service.provider.name,
+      service.provider.current()?.name,
     );
   }
   private status(text: string, busy = false) {
@@ -94,6 +95,11 @@ export class WalkthroughPanel {
       return;
     const { doc, range, service, answer, version } = snapshot;
     const action = message.action;
+    if (action === 'selectModel' || action === 'selectProvider' || action === 'usage') {
+      if (action !== 'usage') this.cancel();
+      await vscode.commands.executeCommand('hoverlearn.' + action);
+      return;
+    }
     if (action === 'cancel') return this.cancel();
     if (action === 'copyAnswer' || action === 'copyExample' || action === 'copyCode') {
       if (action === 'copyCode' && (doc.isClosed || doc.version !== version))

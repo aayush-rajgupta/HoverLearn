@@ -3,6 +3,7 @@ import type { CancellationToken, Disposable, Event } from 'vscode';
 export type Problem =
   | 'authorization'
   | 'unavailable'
+  | 'limit'
   | 'quota'
   | 'network'
   | 'timeout'
@@ -20,6 +21,7 @@ export class ExplanationError extends Error {
 export interface Model {
   readonly id: string;
   readonly name: string;
+  cached?(): void;
   generate(prompt: string, token: CancellationToken): Promise<string>;
 }
 

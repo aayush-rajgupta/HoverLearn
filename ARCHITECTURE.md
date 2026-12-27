@@ -1,6 +1,6 @@
 # Architecture and verification
 
-HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, twelve commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, fifteen commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
 
 ## Request path
 
@@ -71,3 +71,9 @@ The host suite invokes native commands, inspects the default keybindings documen
 The affected window ran a named profile whose extension registry and Installed view both identified 0.1.0. The default profile registered 0.2.1. The 0.2.0 and 0.2.1 CLI installation records both targeted the default profile. The host reactivated on JavaScript after reload and still used the named profile. Each installed build matched its own archive and used `out/extension.js`. Only the 0.1.0 renderer contained the prominent legacy heading. Updating the affected profile and reloading its host addresses the mismatch.
 
 The answer cache is in-memory and is discarded on reload. The saved Copilot model ID contains no answers. Version 0.2.1 rejected malformed model responses without rendering them. It had no legacy UI fallback. Version 0.2.2 sends failed validation through the same formatter with a fixed safe message and never caches malformed content. Diagnostics records the last completed response in the running host, including cache hits and validation failures, without storing source or generated text.
+
+## Beta integration points
+
+The response parser normalizes overview and step aliases, string lists and multiline text before validation. The panel omits absent optional sections. Panel controls dispatch allowlisted host commands. Credentials stay in the host.
+
+HTTP and Copilot adapters reserve local usage in `src/usage.ts` at dispatch. The completion callback reconciles estimates once. A reset invalidates pending callbacks. RequestManager reports cache hits separately. The dashboard reads local aggregates without making model calls.

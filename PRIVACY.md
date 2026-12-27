@@ -33,3 +33,7 @@ Answers live in a per-window memory cache with hashed keys. Entries expire on lo
 For HTTP providers, VS Code SecretStorage holds the connection including the model, server and optional key. Profile state holds a provider identifier and a random reference. Switching replaces the previous HTTP connection. **Forget Authorization** removes the current saved connection. It does not revoke the key at its issuer or erase a prior Copilot permission. Reload other windows after changing providers. Never put credentials in URLs or model names.
 
 Report problems privately to the maintainer without sending proprietary code or credentials. For unsafe Copilot output, contact [GitHub Copilot partners](mailto:copilot-partners@github.com) with a minimal sanitized reproduction.
+
+## Local usage
+
+The extension writes daily totals by provider and model to VS Code global state in this profile. Records contain counters, token totals, estimated costs and a known model ID or a short hash for other IDs. A session can display the active model name. Usage records exclude prompts, source, replies, paths, endpoints and credentials. Dates use the local calendar. Writes prune rows aged 90 days or more. **Reset AI Usage** clears history and restarts local limits after confirmation. This does not erase provider records.

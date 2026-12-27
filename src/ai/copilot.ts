@@ -1,3 +1,4 @@
+import type { Usage } from '../usage';
 import * as vscode from 'vscode';
 import { AIProvider, ExplanationError, Model } from './provider';
 
@@ -57,7 +58,12 @@ function translate(error: unknown): never {
   throw new ExplanationError('network');
 }
 
-async function complete(chat: Chat, prompt: string, token: vscode.CancellationToken) {
+async function complete(
+  chat: Chat,
+  prompt: string,
+  token: vscode.CancellationToken,
+  usage?: Usage,
+) {
   const message = vscode.LanguageModelChatMessage.User(prompt);
   if (
     Buffer.byteLength(prompt) + 128 > chat.maxInputTokens &&
@@ -65,6 +71,7 @@ async function complete(chat: Chat, prompt: string, token: vscode.CancellationTo
   )
     throw new ExplanationError('tokens');
   if (token.isCancellationRequested) throw new vscode.CancellationError();
+  const finish = usage?.begin('copilot', chat.name, prompt);
   const response = await chat.sendRequest(
     [message],
     { justification: 'Explain a code fragment in a HoverLearn editor hover.' },
@@ -76,6 +83,7 @@ async function complete(chat: Chat, prompt: string, token: vscode.CancellationTo
     output += part;
     if (output.length > 2000) throw new ExplanationError('invalid');
   }
+  finish?.(output);
   if (!output.trim()) throw new ExplanationError('invalid');
   return output.trim();
 }
@@ -89,7 +97,10 @@ export class CopilotProvider implements AIProvider {
   private generation = 0;
   private interactive = false;
   private persistent = false;
-  constructor(private readonly access: CopilotAccess) {}
+  constructor(
+    private readonly access: CopilotAccess,
+    private readonly usage?: Usage,
+  ) {}
   // Reacquire the exact model only after explicit opt-in. Never send a startup probe.
   async restore() {
     if (this.interactive || this.chat) return;
@@ -148,10 +159,11 @@ export class CopilotProvider implements AIProvider {
     return {
       id: JSON.stringify([chat.id, chat.version]),
       name: chat.name,
+      cached: () => this.usage?.cache('copilot', chat.name),
       generate: async (prompt, token) => {
         if (this.chat !== chat || !this.current()) throw new ExplanationError('authorization');
         try {
-          return await complete(chat, prompt, token);
+          return await complete(chat, prompt, token, this.usage);
         } catch (err) {
           if (
             err instanceof vscode.LanguageModelError &&
@@ -167,7 +179,7 @@ export class CopilotProvider implements AIProvider {
     };
   }
 
-  async authorize(token: vscode.CancellationToken, remember = false) {
+  async authorize(token: vscode.CancellationToken, remember = false, forcePicker = false) {
     if (token.isCancellationRequested || this.interactive) return;
     this.interactive = true;
     const generation = ++this.generation;
@@ -185,7 +197,10 @@ export class CopilotProvider implements AIProvider {
           reject(new ExplanationError('timeout'));
         }, 60000);
       });
-      return await Promise.race([this.connect(pending.token, remember, generation), stop]);
+      return await Promise.race([
+        this.connect(pending.token, remember, generation, forcePicker),
+        stop,
+      ]);
     } finally {
       this.interactive = false;
       clearTimeout(timer);
@@ -193,12 +208,18 @@ export class CopilotProvider implements AIProvider {
       pending.dispose();
     }
   }
-  private async connect(token: vscode.CancellationToken, remember: boolean, generation: number) {
+  private async connect(
+    token: vscode.CancellationToken,
+    remember: boolean,
+    generation: number,
+    forcePicker: boolean,
+  ) {
     try {
       const models = await this.access.discover();
-      const preferred = this.access.preference();
+      const preferred = forcePicker ? undefined : this.access.preference();
       if (token.isCancellationRequested || generation !== this.generation) return;
-      const choose = !preferred && models.length > 1;
+      if (!models.length) throw new ExplanationError('unavailable');
+      const choose = forcePicker || (!preferred && (models.length > 1 || !!this.access.pick));
       const chat = preferred
         ? models.find((m) => m.id === preferred)
         : choose
@@ -212,6 +233,7 @@ export class CopilotProvider implements AIProvider {
         chat,
         'Respond with OK to confirm access for HoverLearn. No code is attached.',
         token,
+        this.usage,
       );
       if (token.isCancellationRequested || generation !== this.generation) return;
       if (this.access.granted(chat) !== true) throw new ExplanationError('authorization');

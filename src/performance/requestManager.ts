@@ -88,6 +88,12 @@ export class RequestManager {
       let raw: string;
       try {
         raw = await bounded(model, prompt, source, this.options.requestTimeout);
+      } catch (error) {
+        if (error instanceof ExplanationError && error.problem === 'limit') {
+          const index = budget.sent.indexOf(now);
+          if (index >= 0) budget.sent.splice(index, 1);
+        }
+        throw error;
       } finally {
         generation.aiMs = performance.now() - started;
       }
@@ -131,6 +137,7 @@ export class RequestManager {
       .digest('hex');
     const hit = options?.refresh ? undefined : this.cache.get(key);
     if (hit !== undefined) {
+      model.cached?.();
       options?.onResult?.('cache');
       return hit;
     }

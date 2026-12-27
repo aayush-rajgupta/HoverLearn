@@ -1,3 +1,5 @@
+import { localUsage } from './usage';
+import { HttpClient } from './ai/http';
 import { registerWalkthroughs } from './hover/walkthrough';
 import * as vscode from 'vscode';
 import { CopilotProvider, copilotAccess } from './ai/copilot';
@@ -9,7 +11,12 @@ import { ExplanationService } from './hover/explanationService';
 import { HoverProvider } from './hover/hoverProvider';
 
 export function activate(context: vscode.ExtensionContext) {
-  const provider = new ProviderHub(context, new CopilotProvider(copilotAccess(context)));
+  const usage = localUsage(context);
+  const provider = new ProviderHub(
+    context,
+    new CopilotProvider(copilotAccess(context), usage),
+    new HttpClient(undefined, undefined, usage),
+  );
   const log = new Diagnostics(context.extension);
   const status = vscode.languages.createLanguageStatusItem('hoverlearn.state', languages);
   status.name = 'HoverLearn';

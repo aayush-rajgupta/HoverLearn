@@ -149,6 +149,7 @@ suite('Copilot adapter with simulated VS Code models', () => {
     assert.equal(calls, 1);
     access.preference = () => first!.id;
     assert.equal((await provider.authorize(token.token, true))?.name, first!.name);
+    assert.equal((await provider.authorize(token.token, true, true))?.name, 'Other');
   });
   test('missing preferred model does not silently change providers or models', async () => {
     access.preference = () => 'missing';

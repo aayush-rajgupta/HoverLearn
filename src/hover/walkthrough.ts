@@ -11,15 +11,17 @@ export function formatWalkthrough(answer: Explanation, provider: string) {
     ['Inputs and outputs', parts.inputs],
     ['Side effects', parts.effects],
   ];
-  const prose = sections.map(
-    ([title, body]) =>
-      title +
-      '\n' +
-      body!
-        .replaceAll('`', '')
-        .replace(/(.{1,78})(?:\s+|$)/g, '$1\n')
-        .trim(),
-  );
+  const prose = sections
+    .filter(([, body]) => body)
+    .map(
+      ([title, body]) =>
+        title +
+        '\n' +
+        body!
+          .replaceAll('`', '')
+          .replace(/(.{1,78})(?:\s+|$)/g, '$1\n')
+          .trim(),
+    );
   if (answer.example) prose.push('Example\n' + answer.example);
   return [...prose, 'HoverLearn · ' + provider].join('\n\n');
 }

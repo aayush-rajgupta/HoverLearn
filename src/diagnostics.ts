@@ -24,12 +24,14 @@ const messages: Record<Problem, string> = {
   authorization:
     'Run HoverLearn: Select AI Provider to configure access or Authorize AI Provider to reconnect.',
   unavailable: 'No matching model is available. Check the endpoint, account access and model ID.',
+  limit: 'Local usage limit reached. Open HoverLearn: AI Usage to review your limits.',
   quota: 'Model access is blocked or a usage limit was reached. Check your provider or try later.',
   network:
     'The provider could not complete the request. Check connectivity and the server address, then try again.',
   timeout: 'The model took too long to respond.',
   rate: 'Requests are temporarily paused. Try again later.',
-  invalid: 'The provider returned an invalid explanation. Try again.',
+  invalid:
+    'The response was incomplete, unsafe or unreadable. Choose a chat model or retry with less code.',
   sensitive: 'This target may contain a credential. Select unrelated code without private values.',
   tokens:
     'This prompt exceeds the model input limit. Select less code or choose a model with more input capacity.',
