@@ -10,6 +10,7 @@ export interface Target {
 export interface CodeContext {
   language: string;
   symbol: string;
+  mode?: 'explicit' | 'walkthrough';
   role: string;
   meaning?: ReturnType<typeof import('./meaning').meaningFor>;
   trimEnabled?: boolean;

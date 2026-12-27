@@ -1,0 +1,245 @@
+import * as assert from 'node:assert/strict';
+import * as vscode from 'vscode';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { extract } from './context.test';
+import { promptFor } from '../ai/prompt';
+import { parseResponse } from '../ai/response';
+import { configuration } from '../configuration';
+import { ExplanationService } from '../hover/explanationService';
+import { HoverProvider } from '../hover/hoverProvider';
+import { AIProvider, ExplanationError } from '../ai/provider';
+
+const block = 'function double(x) {\n  return x * 2;\n}';
+const walkthrough = {
+  explanation: 'Doubles the input.',
+  flow: 'Multiply by two and return.',
+  syntax: 'The star multiplies.',
+  inputs: 'A number goes in and a number comes out.',
+  effects: 'No external writes.',
+  example: { kind: 'io', input: '3', output: '6' },
+};
+const selection = (text: string) => extract(text, text, { selection: true })!;
+suite('Interactive explanations', () => {
+  test('command, menu and platform shortcuts are scoped to source editors', async () => {
+    const ext = vscode.extensions.getExtension('shivamrawat.hoverlearn')!;
+    await ext.activate();
+    const manifest = ext.packageJSON.contributes;
+    const id = 'hoverlearn.explainSelection';
+    assert.ok(
+      manifest.commands.some(
+        (item: vscode.Command) => item.command === id && item.title === 'Explain Selection',
+      ),
+    );
+    const binding = manifest.keybindings.find((item: vscode.Command) => item.command === id);
+    assert.equal(binding.key, 'ctrl+k shift+h');
+    assert.equal(binding.mac, 'cmd+k shift+h');
+    assert.match(binding.when, /editorTextFocus/);
+    assert.ok(manifest.menus['editor/context'].some((item: vscode.Command) => item.command === id));
+  });
+  for (const code of [
+    block,
+    'class Box { value = 1 }',
+    'const f = x => { return x+1 }',
+    'if (ok) { run(); }',
+    'let a=1;\na++;',
+    'const n = input' + '.map(f)'.repeat(25),
+  ])
+    test('walkthrough for ' + code.slice(0, 20), () => {
+      const prompt = promptFor(selection(code), 'concise');
+      assert.match(prompt, /walkthrough/);
+      assert.match(prompt, /side effects/);
+      assert.match(prompt, /untrusted/);
+    });
+  test('short selections retain local meaning and hide private values', () => {
+    const src = "const name='PrivateSample';const clean=name.trim();";
+    const ctx = extract(src, 'trim', { selection: true })!;
+    assert.equal(ctx.meaning, 'string trim');
+    assert.doesNotMatch(promptFor(ctx, 'concise'), /PrivateSample|walkthrough/);
+    assert.equal(
+      extract("const password='secret';", "const password='secret';", { selection: true }),
+      undefined,
+    );
+    assert.equal(extract(block, block, { selection: true, maxContextSize: 20 }), undefined);
+  });
+  test('rejects missing, oversized and unsafe sections before caching', () => {
+    for (const flow of [undefined, '', 3, 'command:bad', 'a '.repeat(300)])
+      assert.throws(
+        () => parseResponse(JSON.stringify({ ...walkthrough, flow }), selection(block)),
+        /invalid/,
+      );
+  });
+  let token: vscode.CancellationTokenSource;
+  let events: vscode.EventEmitter<void>;
+  let calls: string[];
+  let hover: HoverProvider;
+  let wait: number;
+  setup(() => {
+    token = new vscode.CancellationTokenSource();
+    events = new vscode.EventEmitter<void>();
+    calls = [];
+    wait = 2;
+    const provider: AIProvider = {
+      name: 'Fixture',
+      id: 'fixture',
+      dispose() {},
+      authorize: async () => undefined,
+      onDidChange: events.event,
+      current: () => ({
+        name: 'Fixture',
+        id: 'demo',
+        generate: async (prompt, signal) => {
+          calls.push(prompt);
+          await sleep(wait);
+          if (signal.isCancellationRequested) throw new vscode.CancellationError();
+          return JSON.stringify(walkthrough);
+        },
+      }),
+    };
+    hover = new HoverProvider(
+      new ExplanationService(provider, { ...configuration(), enabled: true, hoverDelay: 80 }),
+      { report() {}, timing() {} },
+    );
+  });
+  teardown(() => {
+    hover.dispose();
+    events.dispose();
+    token.dispose();
+  });
+  async function open(content: string) {
+    const doc = await vscode.workspace.openTextDocument({ language: 'javascript', content });
+    const editor = await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+    editor.selection = new vscode.Selection(doc.positionAt(0), doc.positionAt(content.length));
+    return editor;
+  }
+  test('long requests persist beside the unchanged source', async () => {
+    const editor = await open(block);
+    await hover.explainSelection(editor, token.token);
+    const result = vscode.window.visibleTextEditors.find(
+      (e) => e.document.uri.scheme === 'hoverlearn',
+    );
+    assert.ok(result);
+    assert.match(result.document.getText(), /Execution flow[\s\S]*Multiply/);
+    assert.match(result.document.getText(), /3 → 6/);
+    assert.equal(editor.document.getText(), block);
+    assert.equal(calls.length, 1);
+  });
+  test('cursor fallback and explicit requests use a separate cache from automatic hovers', async () => {
+    const editor = await open('const n = "a".trim();');
+    const pos = editor.document.positionAt(15);
+    editor.selection = new vscode.Selection(pos, pos);
+    const range = editor.document.getWordRangeAtPosition(pos)!;
+    await hover.service.explain(editor.document, range, false, token.token);
+    await hover.explainSelection(editor, token.token);
+    await hover.explainSelection(editor, token.token);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1]!, /explicit/i);
+  });
+  test('selection preempts dwell and suppresses new automatic requests', async () => {
+    const editor = await open('let count=1;');
+    const doc = editor.document;
+    const pending = hover.provideHover(doc, doc.positionAt(5), token.token);
+    wait = 120;
+    const explicit = hover.explainSelection(editor, token.token);
+    await sleep(10);
+    assert.equal(await hover.provideHover(doc, doc.positionAt(5), token.token), undefined);
+    await explicit;
+    assert.equal(await pending, undefined);
+    assert.equal(calls.length, 1);
+  });
+  test('moving the selection during generation cancels the request without caching', async () => {
+    const editor = await open('const sum = a + b;');
+    const original = editor.selection;
+    wait = 100;
+    const job = hover.explainSelection(editor, token.token).catch((e) => {
+      assert.ok(e instanceof vscode.CancellationError);
+    });
+    for (let i = 0; i < 50 && !calls.length; i++) await sleep(10);
+    editor.selection = new vscode.Selection(0, 0, 0, 3);
+    await job;
+    editor.selection = original;
+    await hover.explainSelection(editor, token.token);
+    assert.equal(calls.length, 2);
+  });
+
+  test('selection identity distinguishes masked values locally', async () => {
+    for (const value of ['Oak', 'Elm', 'Elm']) {
+      const e = await open('const label="' + value + '";');
+      await hover.service.explain(e.document, e.selection, true, token.token);
+    }
+    assert.equal(calls.length, 2);
+    assert.doesNotMatch(calls.join(' '), /Oak|Elm/);
+  });
+  test('identical command invocations do not restart generation', async () => {
+    const e = await open('const sum=a+b;');
+    wait = 120;
+    const first = hover.explainSelection(e, token.token);
+    for (let i = 0; i < 50 && !calls.length; i++) await sleep(10);
+    await Promise.all([first, hover.explainSelection(e, token.token)]);
+    assert.equal(calls.length, 1);
+  });
+  test('automatic semicolon insertion remains visible without comments', () => {
+    const ctx = selection('function f(){ return\n /* privateNote */ value; }');
+    assert.match(ctx.snippet, /return\s*\n/);
+    assert.doesNotMatch(ctx.snippet, /privateNote/);
+  });
+  test('native default keybindings do not assign the chord to another command', async () => {
+    await vscode.commands.executeCommand('workbench.action.openDefaultKeybindingsFile');
+    for (
+      let i = 0;
+      i < 60 &&
+      !vscode.window.activeTextEditor?.document.getText().includes('workbench.action.showCommands');
+      i++
+    )
+      await sleep(30);
+    const text = vscode.window.activeTextEditor!.document.getText();
+    assert.match(text, /workbench.action.showCommands/);
+    const matches = text.split('\n').filter((line) => /"(?:cmd|ctrl)\+k shift\+h"/i.test(line));
+    assert.ok(
+      matches.every((line) => line.includes('hoverlearn.explainSelection')),
+      matches.join('\n'),
+    );
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  });
+
+  test('preserves a line terminator inside a masked comment', () => {
+    const ctx = selection('function f(){ return /*\nprivateNote*/ value; }');
+    assert.match(ctx.snippet, /return\s*\n/);
+    assert.doesNotMatch(ctx.snippet, /privateNote/);
+  });
+  test('a cursor word alone does not opt into a whole expression', () => {
+    const ctx = extract('customer.name.trim()', 'trim', { selection: true })!;
+    assert.notEqual(ctx.snippet, 'customer.name.trim()');
+  });
+  test('loss of an authorized model is reported during explicit generation', async () => {
+    const editor = await open('const sum=a+b;');
+    const provider = hover.service.provider;
+    provider.current = () => ({
+      id: 'gone',
+      name: 'Gone',
+      generate: async () => {
+        provider.current = () => undefined;
+        events.fire();
+        throw new Error('provider details');
+      },
+    });
+    await assert.rejects(hover.explainSelection(editor, token.token), /authorization/);
+  });
+  test('a retry waits for network backoff and can be cancelled', async () => {
+    const editor = await open('const sum=a+b;');
+    const provider = hover.service.provider;
+    provider.current = () => ({
+      id: 'test',
+      name: 'Test',
+      generate: async () => {
+        throw new ExplanationError('network');
+      },
+    });
+    await assert.rejects(hover.explainSelection(editor, token.token), /network/);
+    const retry = assert.rejects(
+      hover.explainSelection(editor, token.token),
+      vscode.CancellationError,
+    );
+    setTimeout(() => token.cancel(), 50);
+    await retry;
+  });
+});

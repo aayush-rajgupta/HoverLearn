@@ -11,6 +11,7 @@ export interface ResponseInfo {
   fallback: boolean;
   latency: number;
   contextMs: number;
+  feedbackMs?: number;
   aiMs?: number;
   formatMs: number;
 }
@@ -27,7 +28,8 @@ const messages: Record<Problem, string> = {
   timeout: 'The model took too long to respond.',
   rate: 'Requests are temporarily paused. Try again later.',
   invalid: 'The provider returned an invalid explanation. Try again.',
-  context: 'The selection exceeds the model context limit. Select less code.',
+  context:
+    'Cannot safely explain this target. Select a smaller complete expression in a supported, trusted file and check the context limit.',
 };
 export function describe(error: unknown) {
   return error instanceof ExplanationError
@@ -60,6 +62,8 @@ export class Diagnostics {
       'Structured validation: ' + (!last ? 'not run' : last.fallback ? 'failed' : 'passed'),
       'Fallback rendering: ' + (!last ? 'not run' : last.fallback ? 'yes' : 'no'),
       'Last response latency: ' + (last ? Math.round(last.latency) + ' ms' : 'none'),
+      'Cache miss detected: ' +
+        (last?.feedbackMs === undefined ? 'none' : last.feedbackMs.toFixed(2) + ' ms'),
       'Context extraction: ' + (last ? last.contextMs.toFixed(3) + ' ms' : 'none'),
       'AI request: ' +
         (last?.source === 'cache'

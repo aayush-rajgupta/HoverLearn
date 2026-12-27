@@ -106,7 +106,7 @@ suite('Native editor with simulated AI', () => {
     ])
       assert.ok(commands.includes('hoverlearn.' + name));
     assert.equal(configuration().enabled, false);
-    assert.equal(configuration().hoverDelay, 120);
+    assert.equal(configuration().hoverDelay, 60);
     assert.equal(configuration().includeComments, false);
     assert.equal(configuration().includeStringLiterals, false);
     await vscode.commands.executeCommand('hoverlearn.clearCache');
@@ -275,7 +275,43 @@ suite('Native editor with simulated AI', () => {
       token.dispose();
     }
   });
-  for (const delay of [0, 120, 250]) {
+  test('measures native Show Hover dispatch to provider entry and response', async () => {
+    const doc = await open('const cleanName = "sample".trim();');
+    const editor = vscode.window.activeTextEditor!;
+    const position = doc.positionAt(doc.getText().indexOf('trim'));
+    editor.selection = new vscode.Selection(position, position);
+    latency = 180;
+    const original = hover.provideHover.bind(hover);
+    const service = new ExplanationService(provider, { ...configuration(), enabled: true });
+    const measured = new HoverProvider(service, { report: (e) => errors.push(e), timing() {} });
+    let entered: number | undefined;
+    let ready: number | undefined;
+    hover.provideHover = async (...args) => {
+      if (args[0] !== doc) return;
+      entered = performance.now();
+      const result = await measured.provideHover(...args);
+      if (result) ready = performance.now();
+      return result;
+    };
+    try {
+      const start = performance.now();
+      await vscode.commands.executeCommand('editor.action.showHover');
+      for (let i = 0; i < 150 && !ready; i++) await sleep(20);
+      assert.ok(entered && ready);
+      console.log(
+        'SHOW_HOVER_MS',
+        JSON.stringify({
+          dispatch: entered - start,
+          ready: ready - start,
+          mouseDelaySetting: vscode.workspace.getConfiguration('editor').get('hover.delay'),
+        }),
+      );
+    } finally {
+      hover.provideHover = original;
+      measured.dispose();
+    }
+  });
+  for (const delay of [0, 60, 120, 250]) {
     test('measures native uncached and cached hover latency at ' + delay + ' ms', async () => {
       latency = 180;
       const phases: ResponseInfo[] = [];

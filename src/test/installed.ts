@@ -17,6 +17,12 @@ export async function run() {
   assert.ok(extension.isActive);
   const commands = await vscode.commands.getCommands();
   assert.ok(commands.includes('hoverlearn.authorize'));
+  assert.ok(commands.includes('hoverlearn.explainSelection'));
+  assert.equal(extension.packageJSON.version, '0.4.0');
+  assert.equal(
+    extension.packageJSON.contributes.keybindings[0].command,
+    'hoverlearn.explainSelection',
+  );
   assert.ok(commands.includes('hoverlearn.forgetAuthorization'));
   await vscode.commands.executeCommand('hoverlearn.forgetAuthorization');
   await vscode.commands.executeCommand('hoverlearn.disable');
@@ -49,6 +55,63 @@ export async function run() {
       './out/hover/markdownFormatter',
     ) as typeof import('../hover/markdownFormatter');
     const { parseResponse } = load('./out/ai/response') as typeof import('../ai/response');
+    const { ExplanationService } = load(
+      './out/hover/explanationService',
+    ) as typeof import('../hover/explanationService');
+    const { HoverProvider } = load(
+      './out/hover/hoverProvider',
+    ) as typeof import('../hover/hoverProvider');
+    const { configuration } = load('./out/configuration') as typeof import('../configuration');
+    const events = new vscode.EventEmitter<void>();
+    const cancel = new vscode.CancellationTokenSource();
+    const simulated = new ExplanationService(
+      {
+        id: 'fixture',
+        name: 'Fixture',
+        onDidChange: events.event,
+        dispose() {},
+        authorize: async () => undefined,
+        current: () => ({
+          id: 'fixture',
+          name: 'Fixture',
+          generate: async (prompt) => {
+            assert.match(prompt, /walkthrough/);
+            return JSON.stringify({
+              explanation: 'Adds one.',
+              flow: 'Returns the sum.',
+              syntax: 'Plus adds.',
+              inputs: 'A number in and a number out.',
+              effects: 'None.',
+            });
+          },
+        }),
+      },
+      configuration(),
+    );
+    const interactive = new HoverProvider(simulated, { report() {}, timing() {} });
+    try {
+      const code = 'function increment(n){ return n+1; }';
+      const original = await vscode.workspace.openTextDocument({
+        language: 'javascript',
+        content: code,
+      });
+      const editor = await vscode.window.showTextDocument(original);
+      editor.selection = new vscode.Selection(
+        original.positionAt(0),
+        original.positionAt(code.length),
+      );
+      await interactive.explainSelection(editor, cancel.token);
+      const view = vscode.window.visibleTextEditors.find(
+        (e) => e.document.uri.scheme === 'hoverlearn',
+      );
+      assert.ok(view?.document.getText().includes('Returns the sum.'));
+      assert.equal(original.getText(), code);
+      console.log('VSIX_OK packaged selection walkthrough with automatic hover disabled');
+    } finally {
+      interactive.dispose();
+      events.dispose();
+      cancel.dispose();
+    }
     const context = result.context;
     const answer = parseResponse(
       JSON.stringify({

@@ -5,12 +5,20 @@ HoverLearn is a desktop VS Code extension with a Node extension host and a lazil
 ## Request path
 
 1. `extension.ts` wires up the provider, language status, commands and native hover registration. It replaces registrations and releases stale work when configuration changes.
-2. `hover/hoverProvider.ts` identifies a word under the pointer. An explicit selection reuses the same service and briefly makes its result available to the native Show Hover action for that editor, document version and selection.
+2. `hover/hoverProvider.ts` identifies a word under the pointer. A short explicit selection reuses the same service and briefly makes its result available to the native Show Hover action for that editor, document version and selection.
 3. `hover/explanationService.ts` checks trust, document scheme, file eligibility, language, model access and cancellation. Edits or closure cancel outstanding work. A generation counter prevents late results after cache clears.
 4. `context/contextExtractor.ts` sends a bounded snapshot to a local worker on document change. `context/extract.ts` uses Babel syntax nodes and tokens to classify the target, mask literal values, identify enclosing calls or properties and gather scoped evidence. Large inputs and parse failures are skipped. The index covers one document. It does not resolve types across files.
-5. `ai/prompt.ts` requests structured JSON. `ai/response.ts` validates prose before caching, checks library names against import evidence, and drops unsafe, oversized or copied examples. `performance/requestManager.ts` uses a digest of provider ID, model identity (including version) and the full prompt. Prompt, detail, language and contextual changes therefore change the key.
+5. `ai/prompt.ts` requests structured JSON. `ai/response.ts` validates prose before caching, checks library names against import evidence, and drops unsafe, oversized or copied examples. `performance/requestManager.ts` uses a digest of provider ID, model identity (including version) the full prompt including mode, and the original selection for explicit requests. Prompt, detail, language and contextual changes therefore change the key.
 6. Cache hits skip the dwell delay. Concurrent identical misses share one provider request. Each consumer can cancel independently. The final cancellation, a timeout, a reset or disposal cancels the shared token. The rolling rate limit counts new sends. Failed requests are never cached.
 7. `ai/copilot.ts` consumes the official model response stream. `hover/markdownFormatter.ts` builds an untrusted native MarkdownString with escaped prose, short inline spans and a language-tagged example. The symbol comes from the editor. Ordinary signatures stay with IntelliSense. Native providers cannot inspect each other’s final rendered output, so a supported schema option type may still appear twice. The standard hover interface returns a completed response. Other IntelliSense providers run independently.
+
+## Interactive requests
+
+The existing `hoverlearn.enabled` option already controls automatic generation independently of explicit requests. Explicit work cancels pending automatic consumers and blocks new automatic sends during generation. It skips dwell and shares the same authorization, rolling quota and timeout. Repeating the same command while pending is ignored. A changed selection, editor, document or provider invalidates the previous request. A provider cooldown or exhausted rolling limit delays explicit sends under cancellable progress. Cancelled sends still count if they reached the provider.
+
+The parser preserves selection line breaks and uses normal hover evidence for single identifiers. Multiple lines, blocks, control flow, functions, classes or snippets over 150 normalized characters trigger a walkthrough. The existing serialized budget applies to every mode. Excess context fails closed. The prompt requests five bounded text fields and one optional example. Missing or unsafe required fields trigger an explicit error and retry instead of a cached answer.
+
+A [virtual document](https://code.visualstudio.com/api/extension-guides/virtual-documents) gives longer answers a keyboard-accessible, read-only, themed editor without running generated HTML or Markdown. The provider retains the text only during opening. VS Code owns the open snapshot. The native short hover uses the existing three-second selection handoff.
 
 ## Local evidence and presentation
 
@@ -38,7 +46,15 @@ The latency suite runs six distinct TypeScript hovers twice per delay with `vsco
 
 The phase records measure elapsed time in milliseconds. Context includes the worker round trip. AI time covers the shared model call through stream completion and excludes validation. Formatting covers Markdown construction. Total time runs from service entry through formatting and includes validation and remaining dwell. A cache hit still extracts context and formats the answer. Its total is the cache-hit latency. Concurrent callers observe the same model duration even if one arrived later.
 
-A local run on macOS with VS Code 1.151.1 and the default 120 ms dwell measured median service times of 302.00 ms uncached and 5.16 ms cached. Median uncached extraction took 4.51 ms (19.73 ms on the first request), simulated generation took 180.93 ms and formatting took 0.076 ms. Median full dispatch was 304.5 ms uncached and 7 ms cached, compared with 303.5 ms and 3 ms on the prior build. Cache-hit times varied across runs. Six samples per path are insufficient to establish a speed trend. The 120 ms setting preserves a cancellation window and overlaps local parsing. These figures exclude the editor's own mouse dwell, final painting and real provider/network variability. Other providers can delay complete dispatch even when HoverLearn returns a cached answer immediately.
+The stable [HoverProvider](https://code.visualstudio.com/api/references/vscode-api#HoverProvider) returns one result or promise. VS Code controls merging, order and painting. Local IntelliSense may finish before a worker round trip, remaining HoverLearn dwell and streamed model response. There is no supported partial hover or refresh callback. HoverLearn shows status on a miss and never forces an automatic hover to reopen. Diagnostics measures time to the cache decision, not when pixels appear. One recent extraction is reusable with matching document revision, language and target options.
+
+On VS Code 1.151.1 for macOS, six simulated misses at 60 ms dwell had median service time 242.31 ms and full dispatch 243.5 ms. With 120 ms dwell in the same run, dispatch took 304.5 ms. Median repeat service time at 60 ms was 0.18 ms and dispatch was 4.5 ms. Shorter dwell trades some cancellation time for quicker sends. A separate native Show Hover command probe measures command-to-provider entry and completion. Neither probe includes physical pointer dwell, painting or live Copilot latency.
+
+## UI test scope
+
+The host suite invokes native commands, inspects the default keybindings document and exercises editor selections, cancellation, virtual documents and the native hover provider. The [common shortcuts list](https://code.visualstudio.com/docs/reference/default-keybindings) complements the host platform check.
+
+[VS Code Extension Tester](https://github.com/redhat-developer/vscode-extension-tester) offers Selenium page objects for editor selection and commands, with a matching ChromeDriver and version-specific locators. It could supplement these tests for visible interactions. Timing a transient hover across editor versions and pointer movement still requires a repeatability study. No driver or dependency was installed. Keep any future trial in a separate development project with a pinned editor, simulated responses and repeated warm and cold runs. Manually check actual shortcut delivery, pointer behavior, reading order and live responses.
 
 ## Packaging
 

@@ -7,6 +7,7 @@ export class ContextExtractor {
   private worker?: Worker;
   private idle?: NodeJS.Timeout;
   private last?: { doc: TextDocument; version: number };
+  private recent?: { key: string; context: CodeContext };
   private seq = 0;
   private revision = 0;
   private readonly pending = new Map<number, (value?: CodeContext) => void>();
@@ -40,6 +41,9 @@ export class ContextExtractor {
       this.last = { doc, version: doc.version };
       this.revision++;
     }
+    const revision = this.revision;
+    const key = JSON.stringify([revision, doc.languageId, target]);
+    if (this.recent?.key === key) return this.recent.context;
     const id = ++this.seq;
     const request: ParseRequest = {
       id,
@@ -55,6 +59,8 @@ export class ContextExtractor {
         clearTimeout(timeout);
         cancel.dispose();
         this.pending.delete(id);
+        if (value && this.revision === revision && this.worker === worker)
+          this.recent = { key, context: value };
         resolve(value);
       };
       this.pending.set(id, finish);
@@ -68,6 +74,7 @@ export class ContextExtractor {
   dispose() {
     clearTimeout(this.idle);
     this.last = undefined;
+    this.recent = undefined;
     const worker = this.worker;
     this.worker = undefined;
     if (worker) void worker.terminate();

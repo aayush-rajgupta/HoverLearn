@@ -1,3 +1,5 @@
+import { showWalkthrough } from './walkthrough';
+import { ExplanationError } from '../ai/provider';
 import * as vscode from 'vscode';
 import type { Diagnostics } from '../diagnostics';
 import { ExplanationService } from './explanationService';
@@ -5,11 +7,18 @@ import { ExplanationService } from './explanationService';
 interface Selected {
   doc: vscode.TextDocument;
   version: number;
+  selection: vscode.Selection;
   range: vscode.Selection;
   text: vscode.MarkdownString;
 }
 export class HoverProvider implements vscode.HoverProvider {
   private selected?: Selected;
+  private pending?: {
+    source: vscode.CancellationTokenSource;
+    editor: vscode.TextEditor;
+    selection: vscode.Selection;
+    version: number;
+  };
   private expiry?: NodeJS.Timeout;
   private readonly change: vscode.Disposable;
   constructor(
@@ -19,6 +28,7 @@ export class HoverProvider implements vscode.HoverProvider {
     this.change = service.provider.onDidChange(() => this.clearSelection());
   }
   clearSelection() {
+    this.pending?.source.cancel();
     clearTimeout(this.expiry);
     this.selected = undefined;
   }
@@ -40,7 +50,7 @@ export class HoverProvider implements vscode.HoverProvider {
       selection.version === doc.version &&
       selection.range.contains(position) &&
       vscode.window.activeTextEditor?.document === doc &&
-      vscode.window.activeTextEditor.selection.isEqual(selection.range)
+      vscode.window.activeTextEditor.selection.isEqual(selection.selection)
     ) {
       return new vscode.Hover(selection.text, selection.range);
     }
@@ -67,27 +77,73 @@ export class HoverProvider implements vscode.HoverProvider {
   }
   async explainSelection(editor: vscode.TextEditor, token: vscode.CancellationToken) {
     const doc = editor.document;
-    const range = editor.selection;
+    const selection = editor.selection;
+    const word = selection.isEmpty
+      ? doc.getWordRangeAtPosition(
+          selection.active,
+          /[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*/gu,
+        )
+      : selection;
+    if (!word) throw new ExplanationError('context');
+    const range = new vscode.Selection(word.start, word.end);
     const version = doc.version;
-    const text = await this.service.explain(doc, range, true, token);
+    const active = this.pending;
     if (
-      token.isCancellationRequested ||
-      vscode.window.activeTextEditor !== editor ||
-      !editor.selection.isEqual(range) ||
-      doc.version !== version
+      active?.editor === editor &&
+      active.version === version &&
+      active.selection.isEqual(selection) &&
+      !active.source.token.isCancellationRequested
     )
       return;
-    if (!text) {
-      void vscode.window.showInformationMessage(
-        'HoverLearn could not safely extract that selection. Try a smaller, complete JS or TS expression.',
-      );
+    const source = new vscode.CancellationTokenSource();
+    const cancel = () => source.cancel();
+    if (token.isCancellationRequested) {
+      source.dispose();
       return;
     }
-    // The action can resolve before the editor dispatches provideHover.
+    const listeners = [
+      token.onCancellationRequested(cancel),
+      vscode.window.onDidChangeTextEditorSelection((e) => {
+        if (e.textEditor === editor && !editor.selection.isEqual(selection)) cancel();
+      }),
+      vscode.window.onDidChangeActiveTextEditor((e) => {
+        if (e !== editor) cancel();
+      }),
+      vscode.workspace.onDidChangeTextDocument((e) => {
+        if (e.document === doc && version !== doc.version) cancel();
+      }),
+      vscode.workspace.onDidCloseTextDocument((d) => {
+        if (d === doc) cancel();
+      }),
+    ];
     this.clearSelection();
-    const selected = { doc, version, range, text };
-    this.selected = selected;
-    this.expiry = setTimeout(() => this.clearSelection(), 3000);
-    await vscode.commands.executeCommand('editor.action.showHover');
+    this.pending = { source, editor, selection, version };
+    try {
+      const text = await this.service.explain(doc, range, true, source.token);
+      if (
+        source.token.isCancellationRequested ||
+        editor !== vscode.window.activeTextEditor ||
+        !selection.isEqual(editor.selection) ||
+        doc.version !== version
+      )
+        return;
+      if (!text) throw new ExplanationError('context');
+      if (typeof text === 'string') return await showWalkthrough(text, source.token);
+      this.selected = { doc, version, range, text, selection };
+      this.expiry = setTimeout(() => this.clearSelection(), 3000);
+      await vscode.commands.executeCommand('editor.action.showHover');
+    } catch (error) {
+      if (
+        error instanceof vscode.CancellationError &&
+        !token.isCancellationRequested &&
+        !this.service.provider.current()
+      )
+        throw new ExplanationError('authorization');
+      throw error;
+    } finally {
+      if (this.pending?.source === source) this.pending = undefined;
+      listeners.forEach((listener) => listener.dispose());
+      source.dispose();
+    }
   }
 }

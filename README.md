@@ -48,12 +48,29 @@ book.author; // { _id: "u1", name: "Mia" }
 ## Install and get started
 
 1. Use desktop VS Code 1.110 or later with GitHub Copilot model access. Sign in to GitHub in VS Code. No separate API key is required.
-2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.3.0.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.3.0.vsix`.
+2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.4.0.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.4.0.vsix`.
 3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Choose **Authorize & Remember** to reuse the same Copilot model after restarts and in new trusted windows in this profile. Choose **This Window Only** to clear any saved choice and connect just for this session. Grant access if VS Code prompts.
-4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selected Code**. The automatic setting is saved globally.
+4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selection**. The automatic setting is saved globally.
 5. Hover over a symbol or select a short expression and use the editor context menu. Keep the selection in place until the answer appears.
 
 Explicit authorization uses one short request containing no source. Restoring the model sends no generation request. VS Code controls access and may request fresh consent if permission or sign-in changes. Explanations consume provider usage and share a filtered excerpt with Copilot. Read [Privacy](PRIVACY.md) before enabling HoverLearn on confidential projects.
+
+## Explain Selection
+
+Select an expression, line, block, function or class. Right-click and choose **HoverLearn: Explain Selection**, use the Command Palette, or press the two-part shortcut. With an empty selection, put the cursor on a word.
+
+| Platform          | First press | Then press |
+| ----------------- | ----------- | ---------- |
+| macOS             | ⌘K          | ⇧H         |
+| Windows and Linux | Ctrl+K      | Shift+H    |
+
+Release the first chord before pressing the second. Change it in **Preferences: Open Keyboard Shortcuts** by searching for `hoverlearn.explainSelection`. Other extensions and user bindings may override it.
+
+Short answers use the native hover. A block or longer selection opens a read-only **Explanation.txt** beside the source, with purpose, flow, syntax, inputs, outputs, side effects and an optional example. It stays open when the pointer moves. Close the tab when done. It is a snapshot and does not update after edits or persist across restarts.
+
+Use **Cancel** in the progress notification to stop. Changing the selection, editing the file or switching editors also cancels pending work. **Retry** uses the same unchanged target. A retry may wait for provider backoff or the rolling minute limit. If the selection exceeds the context budget, select a smaller section. Content is never silently split across multiple requests.
+
+For selection-only use, turn off **HoverLearn: Enabled** (`hoverlearn.enabled`) or run **HoverLearn: Disable**. Standard IntelliSense remains available. For automatic explanations a status bar message appears on a cache miss while VS Code waits for the result. Reducing the extra dwell may send more requests as you move the pointer.
 
 ## Commands
 
@@ -66,7 +83,7 @@ All commands use the **HoverLearn** prefix.
 | Forget Authorization    | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                               |
 | Enable                  | Turn on automatic hovers or start authorization if needed.                                                                             |
 | Disable                 | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                 |
-| Explain Selected Code   | Explain a selected expression in the native hover.                                                                                     |
+| Explain Selection       | Explain the selection or cursor symbol in a hover or read-only editor.                                                                 |
 | Clear Explanation Cache | Cancel work and release cached answers and local parsing state.                                                                        |
 | Open Settings           | Filter the Settings editor to HoverLearn.                                                                                              |
 
@@ -78,7 +95,7 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `enabled`               | `false`                                                          | Opt into automatic hovers in authorized windows.                                                       |
 | `languages`             | `javascript`, `typescript`, `javascriptreact`, `typescriptreact` | Restrict eligible languages, including selections.                                                     |
-| `hoverDelay`            | `120`                                                            | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                |
+| `hoverDelay`            | `60`                                                             | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                |
 | `detailLevel`           | `concise`                                                        | Choose `concise`, `balanced` or `detailed`.                                                            |
 | `preferredModel`        | Empty                                                            | Use the first available Copilot model or enter an exact model ID. Authorize again after changing this. |
 | `cacheSize`             | `300`                                                            | Up to 2,000 answers in memory. Zero disables answer caching.                                           |
@@ -92,11 +109,11 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 
 ## Troubleshooting
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.3.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.4.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.
-- **Some symbols have no answer** — the parser skips unsafe context, incomplete syntax it cannot parse, oversized selections, files over 262,144 UTF-16 code units, and files over 12,000 lines. Start with a single complete expression.
+- **Some symbols have no answer** — the parser skips unsafe context, incomplete syntax it cannot parse, oversized selections, files over 262,144 UTF-16 code units, and files over 12,000 lines. Start with a single complete expression. For short explicit answers, keep VS Code hovers enabled.
 - **Slow or intermittent answers** — check **Output → HoverLearn**. Automatic failures stay quiet. Network and timeout failures trigger a short pause. A blocked model pauses new requests for a minute. Run **HoverLearn: Diagnostics** after a hover to see extraction, AI request, formatting and total time. A cache hit skips the AI request and the extra dwell. Debug logging records elapsed handler time. VS Code's initial hover delay, other providers and network time can all affect perceived latency.
 
 ## Build and test from source

@@ -6,6 +6,7 @@ export interface Explanation {
   context: string;
   explanation: string;
   example: string;
+  sections?: { flow: string; syntax: string; inputs: string; effects: string };
 }
 
 const unsafe =
@@ -145,6 +146,27 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
     /\S{65}/u.test(explanation)
   )
     throw new ExplanationError('invalid');
+  function section(value: unknown) {
+    if (
+      typeof value !== 'string' ||
+      !value.trim() ||
+      value.length > 300 ||
+      unsafe.test(value) ||
+      /\S{65}/u.test(value)
+    )
+      throw new ExplanationError('invalid');
+    return value.trim();
+  }
+  let sections: Explanation['sections'];
+  if (source.mode === 'walkthrough') {
+    const fields = data as Record<string, unknown>;
+    sections = {
+      flow: section(fields.flow),
+      syntax: section(fields.syntax),
+      inputs: section(fields.inputs),
+      effects: section(fields.effects),
+    };
+  }
   const name = 'library' in data && typeof data.library === 'string' ? data.library.trim() : '';
   const library =
     /^@?[\w./-]{1,30}$/.test(name) &&
@@ -161,6 +183,7 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
       : '';
   return {
     library,
+    sections,
     context,
     explanation,
     example: exampleFor('example' in data ? data.example : null, source),

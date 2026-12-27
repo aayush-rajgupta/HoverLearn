@@ -104,7 +104,10 @@ export function indexSource(source: string, language: string) {
   for (const token of tokens) {
     const kind = label(token);
     if (comment.test(kind) || literal.test(kind) || kind === '#!...') {
-      masked.fill(' ', token.start, token.end);
+      if (comment.test(kind)) {
+        for (let i = token.start; i < token.end; i++)
+          if (!/[\r\n\u2028\u2029]/.test(source[i]!)) masked[i] = ' ';
+      } else masked.fill(' ', token.start, token.end);
       if (kind === 'string' && token.end - token.start >= 2) {
         masked[token.start] = '"';
         masked[token.end - 1] = '"';
@@ -254,7 +257,7 @@ export function indexSource(source: string, language: string) {
     }
   }
   return function extract(target: Target): CodeContext | undefined {
-    const { start, end, selection, maxContextSize: limit } = target;
+    const { start, end, maxContextSize: limit } = target;
     if (
       start < 0 ||
       end <= start ||
@@ -264,6 +267,16 @@ export function indexSource(source: string, language: string) {
     )
       return;
     const token = tokens.find((t) => t.start <= start && t.end > start);
+    // A selected identifier benefits from exactly the same local evidence as a hover.
+    const selection =
+      target.selection &&
+      !(
+        token?.start === start &&
+        token.end === end &&
+        identifier.test(raw(target)) &&
+        !comment.test(label(token)) &&
+        !literal.test(label(token))
+      );
     let role = 'selected code';
     let symbol = 'selection';
     let optInText = false;
@@ -365,7 +378,13 @@ export function indexSource(source: string, language: string) {
       }
     }
     if (role === 'keyword' && !target.includeKeywords) return;
-    let snippet = piece(local);
+    // Line breaks can change JavaScript control flow, including return statements.
+    let snippet = selection
+      ? safe
+          .slice(start, end)
+          .replace(/[^\S\r\n\u2028\u2029]+/g, ' ')
+          .trim()
+      : piece(local);
     if (!selection && local === target && !optInText) {
       const from = Math.max(source.lastIndexOf('\n', start - 1) + 1, start - 85);
       const next = source.indexOf('\n', end);
@@ -375,7 +394,7 @@ export function indexSource(source: string, language: string) {
       snippet = source.slice(Math.max(token.start, start - 60), Math.min(token.end, end + 60));
     // Even a short file can consist of a single expression.
     if (!selection && snippet === source.trim()) {
-      if (symbol === snippet) return;
+      if (symbol === snippet && !target.selection) return;
       snippet = symbol;
     }
     if (!snippet || sensitive(snippet) || sensitive(enclosing.join(' '))) return;
@@ -410,7 +429,13 @@ export function indexSource(source: string, language: string) {
       property.value.type === 'BooleanLiteral'
         ? property.value.value
         : undefined;
+    const complex =
+      selection &&
+      (snippet.length > 150 ||
+        /[\r\n]/.test(raw(target).trim()) ||
+        /\b(?:class|function|if|while|switch|for|try)\b|=>\s*\{|^\{|;\s*\S/.test(snippet));
     const context: CodeContext = {
+      mode: target.selection ? (complex ? 'walkthrough' : 'explicit') : undefined,
       language,
       symbol,
       role,

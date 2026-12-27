@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import type { AIProvider } from './ai/provider';
-import type { Diagnostics } from './diagnostics';
+import { Diagnostics, describe } from './diagnostics';
 import type { HoverProvider } from './hover/hoverProvider';
 
 export function registerCommands(
@@ -76,15 +76,34 @@ export function registerCommands(
       ),
     explainSelection: async () => {
       const editor = vscode.window.activeTextEditor;
-      if (!editor || editor.selection.isEmpty) {
-        void vscode.window.showInformationMessage(
-          'Select the code you want HoverLearn to explain.',
-        );
+      if (!editor) {
+        void vscode.window.showInformationMessage('Open a JavaScript or TypeScript editor first.');
         return;
       }
-      await progress('HoverLearn · Explaining selection', (token) =>
-        getHover().explainSelection(editor, token),
-      );
+      const selection = editor.selection;
+      const version = editor.document.version;
+      const hover = getHover();
+      const current = () =>
+        editor === vscode.window.activeTextEditor &&
+        editor.selection.isEqual(selection) &&
+        editor.document.version === version &&
+        getHover() === hover;
+      while (current()) {
+        try {
+          await progress('HoverLearn · Explaining selection', (token) =>
+            hover.explainSelection(editor, token),
+          );
+          return;
+        } catch (error) {
+          if (error instanceof vscode.CancellationError || !current()) return;
+          log.report(error);
+          const action = await vscode.window.showWarningMessage(
+            'HoverLearn · ' + describe(error),
+            'Retry',
+          );
+          if (action !== 'Retry') return;
+        }
+      }
     },
   };
   return vscode.Disposable.from(

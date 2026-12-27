@@ -111,21 +111,31 @@ export class RequestManager {
     wait: number,
     options?: {
       validate?: (raw: string) => string;
+      /** Included only in the local digest, never forwarded to the model. */
+      selectionText?: string;
+      onMiss?: () => void;
       onResult?: (source: 'cache' | 'live AI', aiMs?: number) => void;
     },
   ) {
     if (token.isCancellationRequested) throw new vscode.CancellationError();
     const key = createHash('sha256')
-      .update(JSON.stringify([providerId, model.id, prompt]))
+      .update(JSON.stringify([providerId, model.id, prompt, options?.selectionText]))
       .digest('hex');
     const hit = this.cache.get(key);
     if (hit !== undefined) {
       options?.onResult?.('cache');
       return hit;
     }
+    options?.onMiss?.();
     let flight = this.pending.get(key);
     if (!flight) {
       const source = new vscode.CancellationTokenSource();
+      // Explicit retries can wait under cancellable progress. Never queue pointer hovers.
+      if (options?.selectionText !== undefined) {
+        const capacityAt = this.sent.length >= this.options.rateLimit ? this.sent[0]! + 60000 : 0;
+        const resumeAt = Math.max(this.retryAt, capacityAt);
+        wait = Math.max(wait, resumeAt - Date.now() + 1);
+      }
       const generation: Generation = { validate: options?.validate };
       flight = {
         source,

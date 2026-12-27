@@ -1,3 +1,4 @@
+import { registerWalkthroughs } from './hover/walkthrough';
 import * as vscode from 'vscode';
 import { CopilotProvider, copilotAccess } from './ai/copilot';
 import { configuration, languages } from './configuration';
@@ -39,6 +40,7 @@ export function activate(context: vscode.ExtensionContext) {
   configure();
   void provider.restore();
   context.subscriptions.push(
+    registerWalkthroughs(),
     log,
     provider,
     status,

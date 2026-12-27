@@ -1,3 +1,4 @@
+import { formatWalkthrough } from './walkthrough';
 import * as vscode from 'vscode';
 import type { Options } from '../configuration';
 import { AIProvider, ExplanationError } from '../ai/provider';
@@ -14,6 +15,8 @@ export class ExplanationService {
   private readonly requests: RequestManager;
   private readonly change: vscode.Disposable;
   private epoch = 0;
+  private readonly automatic = new Set<vscode.CancellationTokenSource>();
+  private explicit = 0;
 
   constructor(
     readonly provider: AIProvider,
@@ -27,6 +30,18 @@ export class ExplanationService {
   async explain(
     doc: vscode.TextDocument,
     range: vscode.Range,
+    selection: false,
+    token: vscode.CancellationToken,
+  ): Promise<vscode.MarkdownString | undefined>;
+  async explain(
+    doc: vscode.TextDocument,
+    range: vscode.Range,
+    selection: true,
+    token: vscode.CancellationToken,
+  ): Promise<vscode.MarkdownString | string | undefined>;
+  async explain(
+    doc: vscode.TextDocument,
+    range: vscode.Range,
     selection: boolean,
     token: vscode.CancellationToken,
   ) {
@@ -34,7 +49,7 @@ export class ExplanationService {
     const options = this.options;
     if (
       !vscode.workspace.isTrusted ||
-      (!selection && !options.enabled) ||
+      (!selection && (!options.enabled || this.explicit > 0)) ||
       !options.languages.includes(doc.languageId) ||
       !allowedFile(doc.uri.path, doc.uri.scheme) ||
       token.isCancellationRequested ||
@@ -49,6 +64,12 @@ export class ExplanationService {
     const epoch = this.epoch;
     const version = doc.version;
     const source = new vscode.CancellationTokenSource();
+    if (selection) {
+      this.explicit++;
+      for (const hover of this.automatic) hover.cancel();
+    } else this.automatic.add(source);
+    let loading: vscode.Disposable | undefined;
+    let missAt: number | undefined;
     const cancel = () => source.cancel();
     const listeners = [
       token.onCancellationRequested(cancel),
@@ -97,6 +118,14 @@ export class ExplanationService {
           source.token,
           wait,
           {
+            selectionText: selection ? doc.getText(range) : undefined,
+            onMiss: () => {
+              missAt = performance.now();
+              if (!selection)
+                loading = vscode.window.setStatusBarMessage(
+                  '$(sync~spin) HoverLearn · Explaining…',
+                );
+            },
             validate: (raw) => JSON.stringify(parseResponse(raw, context)),
             onResult: (origin, duration) => {
               cached = origin === 'cache';
@@ -106,7 +135,8 @@ export class ExplanationService {
         );
         answer = JSON.parse(result) as Explanation;
       } catch (error) {
-        if (!(error instanceof ExplanationError) || error.problem !== 'invalid') throw error;
+        if (selection || !(error instanceof ExplanationError) || error.problem !== 'invalid')
+          throw error;
         // Never render or cache raw malformed model content.
         fallback = true;
         answer = {
@@ -118,10 +148,13 @@ export class ExplanationService {
       }
       if (stale()) return;
       const formatting = performance.now();
-      const markdown = formatExplanation(context, answer, this.provider.name);
+      const markdown = answer.sections
+        ? formatWalkthrough(answer, this.provider.name)
+        : formatExplanation(context, answer, this.provider.name);
       this.diagnostics?.response({
         source: cached ? 'cache' : 'live AI',
         contextMs,
+        feedbackMs: missAt === undefined ? undefined : missAt - started,
         aiMs,
         formatMs: performance.now() - formatting,
         fallback,
@@ -129,6 +162,9 @@ export class ExplanationService {
       });
       return markdown;
     } finally {
+      loading?.dispose();
+      if (selection) this.explicit--;
+      else this.automatic.delete(source);
       listeners.forEach((d) => d.dispose());
       source.dispose();
     }

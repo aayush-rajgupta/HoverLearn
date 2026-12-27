@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-27
+
+- Renamed the existing selection command to **Explain Selection** and added a configurable shortcut, cursor fallback and editor menu access.
+- Added structured walkthroughs in native read-only tabs for larger selections. Short answers stay in the hover.
+- Added cancellable progress, guarded retries, explicit request priority and separate cache identities.
+- Reduced default automatic dwell from 120 to 60 ms, added status bar feedback and reused recent filtered context.
+- Preserved JavaScript line breaks during selection masking. Expanded host and packaged extension checks.
+
 ## 0.3.0 — 2026-12-27
 
 - Distinguished Mongoose options, schema fields and queries from similarly named properties and calls. Added local evidence for Express callbacks, string trimming, array mapping and Map constructors.

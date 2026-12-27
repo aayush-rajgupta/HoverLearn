@@ -2,7 +2,7 @@
   "name": "hoverlearn",
   "displayName": "HoverLearn",
   "description": "Learn what code means in context with concise AI explanations alongside IntelliSense.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
   "license": "MIT",
@@ -81,7 +81,7 @@
       },
       {
         "command": "hoverlearn.explainSelection",
-        "title": "Explain Selected Code",
+        "title": "Explain Selection",
         "category": "HoverLearn"
       },
       {
@@ -109,7 +109,7 @@
       "editor/context": [
         {
           "command": "hoverlearn.explainSelection",
-          "when": "editorHasSelection && editorLangId =~ /^(javascript|typescript)(react)?$/",
+          "when": "editorLangId =~ /^(javascript|typescript)(react)?$/",
           "group": "navigation@20"
         }
       ]
@@ -126,7 +126,7 @@
         "hoverlearn.hoverDelay": {
           "type": "integer",
           "scope": "application",
-          "default": 120,
+          "default": 60,
           "description": "Minimum dwell time in milliseconds after VS Code requests an uncached hover.",
           "minimum": 0,
           "maximum": 3000
@@ -228,7 +228,15 @@
           "description": "Allow hovering words inside strings. A local fragment of literal text may be sent."
         }
       }
-    }
+    },
+    "keybindings": [
+      {
+        "command": "hoverlearn.explainSelection",
+        "key": "ctrl+k shift+h",
+        "mac": "cmd+k shift+h",
+        "when": "editorTextFocus && editorLangId =~ /^(javascript|typescript)(react)?$/"
+      }
+    ]
   },
   "icon": "resources/icon.png",
   "keywords": [
