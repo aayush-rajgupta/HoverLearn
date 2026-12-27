@@ -12,12 +12,25 @@ export interface CopilotAccess {
   discover(id?: string): Thenable<readonly Chat[]>;
   granted(chat: Chat): boolean | undefined;
   preference(): string;
+  pick?(models: readonly Chat[], token: vscode.CancellationToken): Thenable<Chat | undefined>;
 }
 export function copilotAccess(context: vscode.ExtensionContext): CopilotAccess {
   return {
     saved: () => context.globalState.get<string>('copilot.rememberedModel'),
     save: (id) => context.globalState.update('copilot.rememberedModel', id),
     discover: (id) => vscode.lm.selectChatModels({ vendor: 'copilot', id }),
+    pick: async (models, token) => {
+      const choice = await vscode.window.showQuickPick(
+        models.map((chat) => ({ label: chat.name, description: chat.id, chat })),
+        {
+          title: 'HoverLearn · GitHub Copilot',
+          placeHolder:
+            'Choose a model for the authorization request and explanations. Check usage costs first.',
+        },
+        token,
+      );
+      return choice?.chat;
+    },
     granted: (chat) =>
       context.languageModelAccessInformation.canSendRequest(chat as vscode.LanguageModelChat),
     preference: () => {
@@ -50,7 +63,7 @@ async function complete(chat: Chat, prompt: string, token: vscode.CancellationTo
     Buffer.byteLength(prompt) + 128 > chat.maxInputTokens &&
     (await chat.countTokens(message, token)) + 64 > chat.maxInputTokens
   )
-    throw new ExplanationError('context');
+    throw new ExplanationError('tokens');
   if (token.isCancellationRequested) throw new vscode.CancellationError();
   const response = await chat.sendRequest(
     [message],
@@ -184,7 +197,14 @@ export class CopilotProvider implements AIProvider {
     try {
       const models = await this.access.discover();
       const preferred = this.access.preference();
-      const chat = preferred ? models.find((m) => m.id === preferred) : models[0];
+      if (token.isCancellationRequested || generation !== this.generation) return;
+      const choose = !preferred && models.length > 1;
+      const chat = preferred
+        ? models.find((m) => m.id === preferred)
+        : choose
+          ? await this.access.pick?.(models, token)
+          : models[0];
+      if (choose && !chat) return;
       if (!chat) throw new ExplanationError('unavailable');
       if (token.isCancellationRequested || generation !== this.generation) return;
       // Confirm via an explicit user action even on hosts whose permission precheck always returns true.

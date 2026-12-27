@@ -1,7 +1,8 @@
+import { ContextFailure } from './context/context';
 import * as vscode from 'vscode';
 import { ExplanationError, Problem } from './ai/provider';
 
-import { homedir } from 'node:os';
+import { basename } from 'node:path';
 import { formatterVersion } from './hover/markdownFormatter';
 import type { AIProvider } from './ai/provider';
 import { sensitive } from './security/privacyGuard';
@@ -20,18 +21,40 @@ function label(name: string) {
 }
 
 const messages: Record<Problem, string> = {
-  authorization: 'Run HoverLearn: Authorize AI Provider to grant access in this window.',
-  unavailable:
-    'No matching model is available. Check sign-in, model access and the preferred model ID.',
+  authorization:
+    'Run HoverLearn: Select AI Provider to configure access or Authorize AI Provider to reconnect.',
+  unavailable: 'No matching model is available. Check the endpoint, account access and model ID.',
   quota: 'Model access is blocked or a usage limit was reached. Check your provider or try later.',
-  network: 'The provider could not complete the request. Check connectivity and try again.',
+  network:
+    'The provider could not complete the request. Check connectivity and the server address, then try again.',
   timeout: 'The model took too long to respond.',
   rate: 'Requests are temporarily paused. Try again later.',
   invalid: 'The provider returned an invalid explanation. Try again.',
-  context:
-    'Cannot safely explain this target. Select a smaller complete expression in a supported, trusted file and check the context limit.',
+  sensitive: 'This target may contain a credential. Select unrelated code without private values.',
+  tokens:
+    'This prompt exceeds the model input limit. Select less code or choose a model with more input capacity.',
+  context: 'Select code or place the cursor on an identifier.',
 };
+const restrictions = {
+  trust: 'Explanations require a trusted workspace. Check Workspace Trust before continuing.',
+  language: 'Choose JavaScript, JSX, TypeScript or TSX and check hoverlearn.languages.',
+  file: 'This file type or location is protected. Try a non-sensitive source file.',
+  excluded: 'This path is blocked by hoverlearn.excludedPaths. Check your user settings.',
+};
+export class RestrictedTarget extends Error {
+  constructor(reason: keyof typeof restrictions) {
+    super(restrictions[reason]);
+  }
+}
+export function isRetryable(error: unknown) {
+  return (
+    (error instanceof ExplanationError &&
+      ['network', 'timeout', 'invalid', 'rate'].includes(error.problem)) ||
+    (error instanceof ContextFailure && error.problem === 'worker')
+  );
+}
 export function describe(error: unknown) {
+  if (error instanceof ContextFailure || error instanceof RestrictedTarget) return error.message;
   return error instanceof ExplanationError
     ? messages[error.problem]
     : 'Request failed. Check HoverLearn settings and model access.';
@@ -49,7 +72,7 @@ export class Diagnostics {
   snapshot(provider: AIProvider) {
     const model = provider.current();
     const last = this.last;
-    const path = this.extension.extensionPath.replace(homedir(), '~');
+    const path = basename(this.extension.extensionPath);
     return [
       'HoverLearn Diagnostics',
       'Running version: ' + this.extension.packageJSON.version,
@@ -57,7 +80,7 @@ export class Diagnostics {
       'Active formatter: ' + formatterVersion,
       'Provider: ' + label(provider.name),
       'Model: ' + (model ? label(model.name) : 'none'),
-      'Authorization: ' + (model ? 'connected (VS Code enforces consent)' : 'not connected'),
+      'Authorization: ' + (model ? 'configured (connection not tested here)' : 'not connected'),
       'Last response source: ' + (last?.source ?? 'none'),
       'Structured validation: ' + (!last ? 'not run' : last.fallback ? 'failed' : 'passed'),
       'Fallback rendering: ' + (!last ? 'not run' : last.fallback ? 'yes' : 'no'),

@@ -94,7 +94,7 @@ suite('Request lifecycle', () => {
     await assert.rejects(send(), /timeout/);
   });
   test('charges only new requests against the rate limit', async () => {
-    requests = new RequestManager({ ...configuration(), rateLimit: 1 });
+    requests = new RequestManager({ ...configuration(), rateLimit: 2 });
     await send();
     await send();
     await assert.rejects(send('different'), /rate/);
@@ -106,5 +106,53 @@ suite('Request lifecycle', () => {
     };
     await assert.rejects(send(), /quota/);
     await assert.rejects(send(), /rate/);
+  });
+  test('reserves capacity for explicit explanations', async () => {
+    requests = new RequestManager({ ...configuration(), rateLimit: 2 });
+    await send();
+    await assert.rejects(send('different'), /rate/);
+    assert.equal(
+      await requests.request('p', model, 'explicit', token.token, 0, { selectionText: 'selected' }),
+      'example',
+    );
+    assert.equal(calls, 2);
+  });
+  test('isolates quota failures by provider', async () => {
+    await assert.rejects(
+      requests.request(
+        'other',
+        {
+          ...model,
+          generate: async () => {
+            throw new ExplanationError('quota');
+          },
+        },
+        'test',
+        token.token,
+        0,
+      ),
+      /quota/,
+    );
+    assert.equal(await send(), 'example');
+  });
+  test('concurrent network errors do not shorten provider quota backoff', async () => {
+    model.generate = async (prompt) => {
+      if (prompt === 'late') await sleep(10);
+      throw new ExplanationError(prompt === 'late' ? 'network' : 'quota');
+    };
+    await Promise.all([
+      assert.rejects(send('late'), /network/),
+      assert.rejects(send('early'), /quota/),
+    ]);
+    let waiting = 0;
+    const result = requests.request('p', model, 'retry', token.token, 0, {
+      selectionText: 'x',
+      onWait: (ms) => {
+        waiting = ms;
+      },
+    });
+    token.cancel();
+    await assert.rejects(result, vscode.CancellationError);
+    assert.ok(waiting > 50000);
   });
 });

@@ -2,7 +2,7 @@
   "name": "hoverlearn",
   "displayName": "HoverLearn",
   "description": "Learn what code means in context with concise AI explanations alongside IntelliSense.",
-  "version": "0.4.1",
+  "version": "1.0.0",
   "publisher": "shivamrawat",
   "author": "Shivam Rawat",
   "license": "MIT",
@@ -29,7 +29,7 @@
     "format:check": "prettier --check .",
     "test": "npm run compile && vscode-test",
     "vscode:prepublish": "npm run compile",
-    "package": "vsce package",
+    "package": "node scripts/package.mjs",
     "check": "npm run compile && npm run lint && npm run format:check",
     "test:vsix": "npm run compile && node scripts/test-vsix.mjs"
   },
@@ -108,6 +108,21 @@
         "command": "hoverlearn.diagnostics",
         "title": "Diagnostics",
         "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.selectProvider",
+        "title": "Select AI Provider",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.testProvider",
+        "title": "Test AI Provider",
+        "category": "HoverLearn"
+      },
+      {
+        "command": "hoverlearn.setup",
+        "title": "Get Started",
+        "category": "HoverLearn"
       }
     ],
     "menus": {
@@ -172,7 +187,7 @@
           "type": "string",
           "scope": "application",
           "default": "",
-          "description": "Exact Copilot model ID. Leave blank for the first available model. Authorize again after changing this."
+          "description": "Exact Copilot model ID. Leave blank to choose when multiple models are available. Authorize again after changing this."
         },
         "hoverlearn.cacheSize": {
           "type": "integer",
@@ -194,7 +209,7 @@
           "type": "integer",
           "scope": "application",
           "default": 10,
-          "description": "Maximum new explanation requests in a rolling minute per window.",
+          "description": "Maximum new requests per provider per rolling minute in this window. One slot is reserved for explicit explanations. At 1, only explicit requests can start.",
           "minimum": 1,
           "maximum": 60
         },
@@ -231,6 +246,16 @@
           "scope": "application",
           "default": false,
           "description": "Allow hovering words inside strings. A local fragment of literal text may be sent."
+        },
+        "hoverlearn.excludedPaths": {
+          "type": "array",
+          "scope": "application",
+          "default": [],
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Block these literal file or folder paths in both modes. Matches complete segments anywhere, ignoring case. Use slashes, without wildcards."
         }
       }
     },
@@ -250,6 +275,12 @@
     "intellisense",
     "copilot",
     "javascript",
-    "typescript"
+    "typescript",
+    "explain",
+    "ollama",
+    "gemini",
+    "groq",
+    "openrouter",
+    "openai"
   ]
 }

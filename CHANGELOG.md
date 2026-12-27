@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 — Prepared for release
+
+- Choose Copilot, Ollama, Gemini, Groq, OpenRouter, OpenAI or a compatible server. Discover models, test connections and save credentials through VS Code.
+- Reserve request capacity for selections and show specific guidance for protected, oversized or incomplete targets.
+- Respect loop and expression scopes, detect method overrides and recover valid code around some unfinished declarations.
+- Mask numeric literals and private import paths, exclude user-defined paths and reject more misleading examples.
+- Expand evaluation to 66 cases and add cross-platform verification, reproducible packaging and installed tests.
+
 ## 0.4.1 — 2026-12-27
 
 - Added **HoverLearn: Customize Keyboard Shortcuts** to open the native shortcut editor filtered to HoverLearn.

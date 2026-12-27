@@ -2,7 +2,7 @@ import * as assert from 'node:assert/strict';
 import { realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { once } from 'node:events';
 import * as vscode from 'vscode';
@@ -13,13 +13,21 @@ export async function run() {
   assert.ok(extension);
   const path = extension.extensionPath;
   assert.equal(realpathSync(path), realpathSync(process.env.HOVERLEARN_INSTALLED!));
+  const active = extension.isActive;
+  const started = performance.now();
   await extension.activate();
+  console.log('ACTIVATION_MS', performance.now() - started, 'already active', active);
   assert.ok(extension.isActive);
   const commands = await vscode.commands.getCommands();
   assert.ok(commands.includes('hoverlearn.authorize'));
   assert.ok(commands.includes('hoverlearn.explainSelection'));
   assert.ok(commands.includes('hoverlearn.customizeKeyboardShortcuts'));
-  assert.equal(extension.packageJSON.version, '0.4.1');
+  assert.equal(
+    extension.packageJSON.version,
+    createRequire(__filename)('../../package.json').version,
+  );
+  for (const name of ['setup', 'selectProvider', 'testProvider'])
+    assert.ok(commands.includes('hoverlearn.' + name));
   const binding = extension.packageJSON.contributes.keybindings[0];
   assert.equal(binding.mac, 'ctrl+.');
   assert.equal(binding.key, 'ctrl+k shift+h');
@@ -33,7 +41,7 @@ export async function run() {
   assert.equal(vscode.workspace.getConfiguration('hoverlearn').get('enabled'), false);
   const diagnostics = await vscode.commands.executeCommand<string>('hoverlearn.diagnostics');
   assert.ok(diagnostics.includes('Running version: ' + extension.packageJSON.version));
-  assert.ok(diagnostics.includes('Installed extension path: ' + path));
+  assert.ok(diagnostics.includes('Installed extension path: ' + basename(path)));
   assert.match(diagnostics, /Active formatter: structured-v4/);
   assert.match(diagnostics, /Last response source: none/);
   await vscode.commands.executeCommand('workbench.action.closePanel');

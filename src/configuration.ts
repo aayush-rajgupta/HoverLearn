@@ -3,6 +3,7 @@ import type { Detail } from './ai/prompt';
 export const languages = ['javascript', 'typescript', 'javascriptreact', 'typescriptreact'];
 export interface Options {
   enabled: boolean;
+  excludedPaths: string[];
   languages: string[];
   detailLevel: Detail;
   hoverDelay: number;
@@ -29,8 +30,12 @@ export function configuration(): Options {
     return Number.isInteger(value) ? Math.min(high, Math.max(low, value)) : fallback;
   }
   const detail = read<string>('detailLevel', 'concise');
+  const excluded = read<string[]>('excludedPaths', []);
   const ids = read('languages', languages);
   return {
+    excludedPaths: Array.isArray(excluded)
+      ? excluded.filter((v) => typeof v === 'string' && v.trim())
+      : [],
     enabled: read('enabled', false),
     languages: Array.isArray(ids) ? languages.filter((id) => ids.includes(id)) : [],
     detailLevel: detail === 'balanced' || detail === 'detailed' ? detail : 'concise',

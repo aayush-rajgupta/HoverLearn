@@ -1,6 +1,19 @@
 # HoverLearn
 
-Get a short explanation of unfamiliar JavaScript or TypeScript directly in the VS Code hover. HoverLearn adds a compact explanation alongside IntelliSense. It leaves your source unchanged.
+Understand unfamiliar JavaScript and TypeScript without leaving VS Code. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
+
+![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
+
+Both screenshots show real VS Code editors with synthetic code and simulated responses. AI answers can be wrong.
+
+## Get started
+
+1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.0.0.vsix`.
+2. Open a trusted JavaScript, JSX, TypeScript or TSX project. Open the Command Palette with ⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux. Run **HoverLearn: Get Started**.
+3. Choose Ollama, GitHub Copilot, Gemini, Groq, OpenRouter, OpenAI or a custom OpenAI-compatible server. Follow the [provider guide](PROVIDERS.md). You can use an installed local Ollama model without a paid subscription or HoverLearn account.
+4. Start with **Selection Only**. Select code and run **HoverLearn: Explain Selection**. For automatic explanations, run **HoverLearn: Enable**.
+
+Explanations send filtered code to the selected model. Hosted services can retain data and charge for requests. Automatic hovers are off by default. Existing users keep their setting across upgrades and provider changes. Read [Privacy](PRIVACY.md) before using real projects.
 
 ## What it explains
 
@@ -45,16 +58,6 @@ book.author; // "u1"
 book.author; // { _id: "u1", name: "Mia" }
 ```
 
-## Install and get started
-
-1. Use desktop VS Code 1.110 or later with GitHub Copilot model access. Sign in to GitHub in VS Code. No separate API key is required.
-2. Open Extensions, select the **…** menu, choose **Install from VSIX…**, and select `hoverlearn-0.4.1.vsix`. Alternatively, run `code --install-extension ./hoverlearn-0.4.1.vsix`.
-3. Open a trusted JavaScript, TypeScript, JSX or TSX project. Run **HoverLearn: Authorize AI Provider** from the Command Palette (⇧⌘P on macOS or Ctrl+Shift+P on Windows and Linux). Choose **Authorize & Remember** to reuse the same Copilot model after restarts and in new trusted windows in this profile. Choose **This Window Only** to clear any saved choice and connect just for this session. Grant access if VS Code prompts.
-4. Choose **Enable** to explain hovers automatically or **Selection Only** to send code only when you run **Explain Selection**. The automatic setting is saved globally.
-5. Hover over a symbol or select a short expression and use the editor context menu. Keep the selection in place until the answer appears.
-
-Explicit authorization uses one short request containing no source. Restoring the model sends no generation request. VS Code controls access and may request fresh consent if permission or sign-in changes. Explanations consume provider usage and share a filtered excerpt with Copilot. Read [Privacy](PRIVACY.md) before enabling HoverLearn on confidential projects.
-
 ## Explain Selection
 
 Select an expression, line, block, function or class. Right-click and choose **HoverLearn: Explain Selection**, use the Command Palette, or use the platform shortcut. With an empty selection, put the cursor on a word.
@@ -67,6 +70,10 @@ Select an expression, line, block, function or class. Right-click and choose **H
 On Windows and Linux, `Ctrl+.` remains available for Quick Fix. Other extensions and user bindings may override these defaults.
 
 Short answers use the native hover. A block or longer selection opens a read-only **Explanation.txt** beside the source, with purpose, flow, syntax, inputs, outputs, side effects and an optional example. It stays open when the pointer moves. Close the tab when done. It is a snapshot and does not update after edits or persist across restarts.
+
+![Selected activeNames function beside a read-only explanation of filter and map](resources/walkthrough.png)
+
+Focus stays in the source editor. Use **View: Focus Next Editor Group** to navigate to the explanation with the keyboard.
 
 Use **Cancel** in the progress notification to stop. Changing the selection, editing the file or switching editors also cancels pending work. **Retry** uses the same unchanged target. A retry may wait for provider backoff or the rolling minute limit. If the selection exceeds the context budget, select a smaller section. Content is never silently split across multiple requests.
 
@@ -82,41 +89,51 @@ Choose **Remove Keybinding** to unbind a shortcut or **Reset Keybinding** to res
 
 All commands use the **HoverLearn** prefix.
 
-| Command                      | Behavior                                                                                                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Authorize AI Provider        | Connect once or remember a model across restarts.                                                                                      |
-| Diagnostics                  | Show the running version, extension path, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
-| Forget Authorization         | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                               |
-| Enable                       | Turn on automatic hovers or start authorization if needed.                                                                             |
-| Disable                      | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                 |
-| Explain Selection            | Explain the selection or cursor symbol in a hover or read-only editor.                                                                 |
-| Clear Explanation Cache      | Cancel work and release cached answers and local parsing state.                                                                        |
-| Customize Keyboard Shortcuts | Open the native Keyboard Shortcuts editor filtered to HoverLearn.                                                                      |
-| Open Settings                | Filter the Settings editor to HoverLearn.                                                                                              |
+| Command                          | Behavior                                                                                                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get Started / Select AI Provider | Choose the service and model that receive your code.                                                                                          |
+| Test AI Provider                 | Confirm a short code-free request. Provider charges may apply.                                                                                |
+| Authorize AI Provider            | Reconnect the selected provider. Copilot also offers a window-only grant.                                                                     |
+| Diagnostics                      | Show the running version, extension folder name, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
+| Forget Authorization             | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                                      |
+| Enable                           | Turn on automatic hovers or start authorization if needed.                                                                                    |
+| Disable                          | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                        |
+| Explain Selection                | Explain the selection or cursor symbol in a hover or read-only editor.                                                                        |
+| Clear Explanation Cache          | Cancel work and release cached answers and local parsing state.                                                                               |
+| Customize Keyboard Shortcuts     | Open the native Keyboard Shortcuts editor filtered to HoverLearn.                                                                             |
+| Open Settings                    | Filter the Settings editor to HoverLearn.                                                                                                     |
 
 ## Settings
 
 Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings. Prefix each key below with `hoverlearn.` in user settings JSON.
 
-| Key                     | Default                                                          | Purpose                                                                                                |
-| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `enabled`               | `false`                                                          | Opt into automatic hovers in authorized windows.                                                       |
-| `languages`             | `javascript`, `typescript`, `javascriptreact`, `typescriptreact` | Restrict eligible languages, including selections.                                                     |
-| `hoverDelay`            | `60`                                                             | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                |
-| `detailLevel`           | `concise`                                                        | Choose `concise`, `balanced` or `detailed`.                                                            |
-| `preferredModel`        | Empty                                                            | Use the first available Copilot model or enter an exact model ID. Authorize again after changing this. |
-| `cacheSize`             | `300`                                                            | Up to 2,000 answers in memory. Zero disables answer caching.                                           |
-| `cacheExpiration`       | `30`                                                             | Lifetime in minutes, from 1 to 1,440.                                                                  |
-| `rateLimit`             | `10`                                                             | New explanations per rolling minute, from 1 to 60.                                                     |
-| `maxContextSize`        | `2000`                                                           | Serialized code context in characters, from 300 to 8,000. Prompt instructions are additional.          |
-| `requestTimeout`        | `15000`                                                          | Model timeout in ms, from 1,000 to 60,000.                                                             |
-| `includeKeywords`       | `true`                                                           | Allow language keywords.                                                                               |
-| `includeComments`       | `false`                                                          | Allow a small comment excerpt when hovering a word inside it.                                          |
-| `includeStringLiterals` | `false`                                                          | Allow a fragment when hovering text inside a literal.                                                  |
+| Key                     | Default                                                          | Purpose                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `enabled`               | `false`                                                          | Opt into automatic hovers in authorized windows.                                                                                     |
+| `excludedPaths`         | `[]`                                                             | Block literal file or folder segments anywhere, ignoring case. For example, `["private", "src/billing", "client.ts"]`. No wildcards. |
+| `languages`             | `javascript`, `typescript`, `javascriptreact`, `typescriptreact` | Restrict eligible languages, including selections.                                                                                   |
+| `hoverDelay`            | `60`                                                             | Additional wait in ms for uncached automatic requests, from 0 to 3,000.                                                              |
+| `detailLevel`           | `concise`                                                        | Choose `concise`, `balanced` or `detailed`.                                                                                          |
+| `preferredModel`        | Empty                                                            | Choose when multiple Copilot models are available or set an exact model ID. Authorize again after changing this.                     |
+| `cacheSize`             | `300`                                                            | Up to 2,000 answers in memory. Zero disables answer caching.                                                                         |
+| `cacheExpiration`       | `30`                                                             | Lifetime in minutes, from 1 to 1,440.                                                                                                |
+| `rateLimit`             | `10`                                                             | Per provider per window per rolling minute. One slot is reserved for selection. A limit of 1 disables new automatic requests.        |
+| `maxContextSize`        | `2000`                                                           | Serialized code context in characters, from 300 to 8,000. Prompt instructions are additional.                                        |
+| `requestTimeout`        | `15000`                                                          | Model timeout in ms, from 1,000 to 60,000.                                                                                           |
+| `includeKeywords`       | `true`                                                           | Allow language keywords.                                                                                                             |
+| `includeComments`       | `false`                                                          | Allow a small comment excerpt when hovering a word inside it.                                                                        |
+| `includeStringLiterals` | `false`                                                          | Allow a fragment when hovering text inside a literal.                                                                                |
+
+## Upgrade and rollback
+
+Keep the prior VSIX. Install the new file in the same profile and reload the window. Verify **HoverLearn: Diagnostics**. To return to 0.4.1, run **Forget Authorization** for an external provider first, disable automatic hovers, install `hoverlearn-0.4.1.vsix` with the same profile and `--force`, then reload. That build supports only Copilot. Native shortcut overrides remain in the profile.
 
 ## Troubleshooting
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.4.1.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+- **Provider setup** — Check the server, account and model in [the setup guide](PROVIDERS.md). Check available credits before retrying. For a slow local model, raise `hoverlearn.requestTimeout` up to 60 seconds.
+- **Protected target** — Check exclusions and the file type. Try a complete expression away from credentials. Masked literals alone cannot be explained. If unrelated syntax breaks recovery, finish open strings or blocks. Large selections must fit alongside context. Reduce the selection before raising the limit.
+
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.0.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.
@@ -139,7 +156,7 @@ The check script compiles strict TypeScript, runs ESLint and checks Prettier for
 
 Press F5 to launch **Run HoverLearn**. For manual Copilot verification, authorize in that window, open the Mongoose example above, then compare `trim: true` with `' hello '.trim()`. Check that ordinary IntelliSense still appears, the explanation distinguishes a schema setter from a string method, and a repeated hover is fast. Try an Express route, a TypeScript declaration and selected code. Disable automatic explanations and confirm only standard hovers remain. Use synthetic examples.
 
-The [evaluation dataset](evaluation/cases.json) contains 47 synthetic cases. See the [scoring guide](evaluation/README.md) for the separate, user-initiated live review. The dataset lives in the source repository.
+The [evaluation dataset](evaluation/cases.json) contains 66 synthetic cases. See the [scoring guide](evaluation/README.md) for the separate, user-initiated live review. The dataset lives in the source repository.
 
 See [Architecture and testing](ARCHITECTURE.md), [Privacy](PRIVACY.md) and the [Changelog](CHANGELOG.md).
 

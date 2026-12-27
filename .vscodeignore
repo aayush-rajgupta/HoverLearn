@@ -15,3 +15,7 @@
 !node_modules/@babel/parser/package.json
 !node_modules/@babel/parser/LICENSE
 !node_modules/@babel/parser/lib/index.js
+!PROVIDERS.md
+!THIRD-PARTY-NOTICES.md
+!resources/hover.png
+!resources/walkthrough.png

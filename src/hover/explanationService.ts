@@ -7,8 +7,22 @@ import { formatExplanation } from './markdownFormatter';
 import { promptFor } from '../ai/prompt';
 import { allowedFile } from '../security/privacyGuard';
 import { RequestManager } from '../performance/requestManager';
-import type { Diagnostics } from '../diagnostics';
+import { RestrictedTarget, type Diagnostics } from '../diagnostics';
 import { ContextExtractor } from '../context/contextExtractor';
+
+export function excludedPath(path: string, rules: string[]) {
+  const normalize = (value: string) =>
+    '/' +
+    value
+      .replaceAll('\\', '/')
+      .toLowerCase()
+      .split('/')
+      .filter((part) => part && part !== '.')
+      .join('/') +
+    '/';
+  const actual = normalize(path);
+  return rules.some((rule) => actual.includes(normalize(rule.trim())));
+}
 
 export class ExplanationService {
   private readonly extractor = new ContextExtractor();
@@ -48,14 +62,24 @@ export class ExplanationService {
     const started = performance.now();
     const options = this.options;
     if (
-      !vscode.workspace.isTrusted ||
-      (!selection && (!options.enabled || this.explicit > 0)) ||
-      !options.languages.includes(doc.languageId) ||
-      !allowedFile(doc.uri.path, doc.uri.scheme) ||
       token.isCancellationRequested ||
-      doc.isClosed
+      doc.isClosed ||
+      (!selection && (!options.enabled || this.explicit > 0))
     )
       return;
+    const blocked = !vscode.workspace.isTrusted
+      ? 'trust'
+      : !options.languages.includes(doc.languageId)
+        ? 'language'
+        : !allowedFile(doc.uri.path, doc.uri.scheme)
+          ? 'file'
+          : excludedPath(doc.uri.path, options.excludedPaths)
+            ? 'excluded'
+            : undefined;
+    if (blocked) {
+      if (selection) throw new RestrictedTarget(blocked);
+      return;
+    }
     const model = this.provider.current();
     if (!model) {
       if (selection) throw new ExplanationError('authorization');
@@ -125,6 +149,14 @@ export class ExplanationService {
                 loading = vscode.window.setStatusBarMessage(
                   '$(sync~spin) HoverLearn · Explaining…',
                 );
+            },
+            onWait: (ms) => {
+              loading = vscode.window.setStatusBarMessage(
+                '$(clock) HoverLearn · Waiting up to ' +
+                  Math.ceil(ms / 1000) +
+                  's for request capacity',
+                ms,
+              );
             },
             validate: (raw) => JSON.stringify(parseResponse(raw, context)),
             onResult: (origin, duration) => {

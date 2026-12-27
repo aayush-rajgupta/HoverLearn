@@ -8,6 +8,8 @@ export type Problem =
   | 'timeout'
   | 'rate'
   | 'invalid'
+  | 'sensitive'
+  | 'tokens'
   | 'context';
 export class ExplanationError extends Error {
   constructor(readonly problem: Problem) {

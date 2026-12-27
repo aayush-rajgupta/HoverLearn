@@ -253,7 +253,7 @@ suite('Native editor with simulated AI', () => {
     const results: ResponseInfo[] = [];
     const service = new ExplanationService(
       provider,
-      { ...configuration(), enabled: true, hoverDelay: 50, rateLimit: 1 },
+      { ...configuration(), enabled: true, hoverDelay: 50, rateLimit: 2 },
       { response: (r) => results.push(r) },
     );
     try {

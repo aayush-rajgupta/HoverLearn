@@ -4,7 +4,13 @@ import { ExplanationError, Model } from '../ai/provider';
 import type { Options } from '../configuration';
 import { LruCache } from './lruCache';
 
+interface Budget {
+  sent: number[];
+  retryAt: number;
+}
 interface Generation {
+  budget: Budget;
+  explicit: boolean;
   aiMs?: number;
   validate?: (raw: string) => string;
 }
@@ -57,8 +63,7 @@ async function bounded(
 export class RequestManager {
   private readonly cache: LruCache;
   private readonly pending = new Map<string, Flight>();
-  private sent: number[] = [];
-  private retryAt = 0;
+  private readonly budgets = new Map<string, Budget>();
   constructor(private readonly options: Options) {
     this.cache = new LruCache(options.cacheSize, options.cacheExpiration * 60000);
   }
@@ -70,14 +75,15 @@ export class RequestManager {
     source: vscode.CancellationTokenSource,
     generation: Generation,
   ) {
+    const { budget, explicit } = generation;
     try {
       await delay(wait, source.token);
       if (source.token.isCancellationRequested) throw new vscode.CancellationError();
       const now = Date.now();
-      this.sent = this.sent.filter((t) => now - t < 60000);
-      if (now < this.retryAt || this.sent.length >= this.options.rateLimit)
+      budget.sent = budget.sent.filter((t) => now - t < 60000);
+      if (now < budget.retryAt || budget.sent.length >= this.options.rateLimit - (explicit ? 0 : 1))
         throw new ExplanationError('rate');
-      this.sent.push(now);
+      budget.sent.push(now);
       const started = performance.now();
       let raw: string;
       try {
@@ -92,9 +98,9 @@ export class RequestManager {
       return value;
     } catch (error) {
       if (error instanceof ExplanationError) {
-        if (error.problem === 'quota') this.retryAt = Date.now() + 60000;
+        if (error.problem === 'quota') budget.retryAt = Date.now() + 60000;
         if (error.problem === 'network' || error.problem === 'timeout')
-          this.retryAt = Date.now() + 5000;
+          budget.retryAt = Math.max(budget.retryAt, Date.now() + 5000);
       }
       throw error;
     } finally {
@@ -113,6 +119,7 @@ export class RequestManager {
       validate?: (raw: string) => string;
       /** Included only in the local digest, never forwarded to the model. */
       selectionText?: string;
+      onWait?: (ms: number) => void;
       onMiss?: () => void;
       onResult?: (source: 'cache' | 'live AI', aiMs?: number) => void;
     },
@@ -131,12 +138,17 @@ export class RequestManager {
     if (!flight) {
       const source = new vscode.CancellationTokenSource();
       // Explicit retries can wait under cancellable progress. Never queue pointer hovers.
-      if (options?.selectionText !== undefined) {
-        const capacityAt = this.sent.length >= this.options.rateLimit ? this.sent[0]! + 60000 : 0;
-        const resumeAt = Math.max(this.retryAt, capacityAt);
+      const explicit = options?.selectionText !== undefined;
+      const budget = this.budgets.get(providerId) ?? { sent: [], retryAt: 0 };
+      this.budgets.set(providerId, budget);
+      if (explicit) {
+        const capacityAt =
+          budget.sent.length >= this.options.rateLimit ? budget.sent[0]! + 60000 : 0;
+        const resumeAt = Math.max(budget.retryAt, capacityAt);
         wait = Math.max(wait, resumeAt - Date.now() + 1);
+        if (wait > 0) options?.onWait?.(wait);
       }
-      const generation: Generation = { validate: options?.validate };
+      const generation: Generation = { budget, explicit, validate: options?.validate };
       flight = {
         source,
         generation,

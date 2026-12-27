@@ -1,6 +1,7 @@
 import { registerWalkthroughs } from './hover/walkthrough';
 import * as vscode from 'vscode';
 import { CopilotProvider, copilotAccess } from './ai/copilot';
+import { ProviderHub } from './ai/providers';
 import { configuration, languages } from './configuration';
 import { registerCommands } from './commands';
 import { Diagnostics } from './diagnostics';
@@ -8,7 +9,7 @@ import { ExplanationService } from './hover/explanationService';
 import { HoverProvider } from './hover/hoverProvider';
 
 export function activate(context: vscode.ExtensionContext) {
-  const provider = new CopilotProvider(copilotAccess(context));
+  const provider = new ProviderHub(context, new CopilotProvider(copilotAccess(context)));
   const log = new Diagnostics(context.extension);
   const status = vscode.languages.createLanguageStatusItem('hoverlearn.state', languages);
   status.name = 'HoverLearn';
@@ -24,7 +25,7 @@ export function activate(context: vscode.ExtensionContext) {
         : 'HoverLearn · Authorization required';
     status.command = model
       ? { command: 'hoverlearn.openSettings', title: 'Open Settings' }
-      : { command: 'hoverlearn.authorize', title: 'Authorize AI Provider' };
+      : { command: 'hoverlearn.setup', title: 'Get Started' };
   }
   function configure() {
     active?.dispose();
@@ -38,7 +39,7 @@ export function activate(context: vscode.ExtensionContext) {
     refreshStatus();
   }
   configure();
-  void provider.restore();
+  void provider.restore().catch((error) => log.report(error));
   context.subscriptions.push(
     registerWalkthroughs(),
     log,
@@ -51,11 +52,12 @@ export function activate(context: vscode.ExtensionContext) {
       void provider.accessChanged().catch((error) => log.report(error));
     }),
     vscode.lm.onDidChangeChatModels(() => {
-      void provider.restore();
+      if (provider.id === 'copilot') void provider.restore().catch((error) => log.report(error));
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration('hoverlearn')) return;
-      if (event.affectsConfiguration('hoverlearn.preferredModel')) provider.invalidate();
+      if (provider.id === 'copilot' && event.affectsConfiguration('hoverlearn.preferredModel'))
+        provider.invalidate();
       configure();
     }),
   );

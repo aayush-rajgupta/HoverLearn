@@ -5,7 +5,9 @@ import { extract } from './context.test';
 import { promptFor } from '../ai/prompt';
 import { parseResponse } from '../ai/response';
 import { configuration } from '../configuration';
-import { ExplanationService } from '../hover/explanationService';
+import { describe, isRetryable } from '../diagnostics';
+import { ContextFailure } from '../context/context';
+import { ExplanationService, excludedPath } from '../hover/explanationService';
 import { HoverProvider } from '../hover/hoverProvider';
 import { AIProvider, ExplanationError } from '../ai/provider';
 
@@ -115,6 +117,26 @@ suite('Interactive explanations', () => {
     editor.selection = new vscode.Selection(doc.positionAt(0), doc.positionAt(content.length));
     return editor;
   }
+  test('excluded paths stop both modes before provider use', async () => {
+    assert.ok(excludedPath('/App/PRIVATE/data/file.ts', ['private/data']));
+    assert.ok(excludedPath('C:\\app\\Private\\data.ts', ['private']));
+    assert.ok(excludedPath('/app/private/file.js', [' ./private ']));
+    assert.ok(!excludedPath('/app/privately/file.ts', ['private']));
+    const editor = await open(block);
+    hover.service.options.excludedPaths = [editor.document.uri.path];
+    await assert.rejects(hover.explainSelection(editor, token.token), /excludedPaths/);
+    assert.equal(
+      await hover.service.explain(editor.document, editor.selection, false, token.token),
+      undefined,
+    );
+    assert.equal(calls.length, 0);
+  });
+  test('actionable explanations keep unexpected exception details private', () => {
+    assert.match(describe(new ContextFailure('limit')), /limit/);
+    assert.doesNotMatch(describe(new Error('private details')), /private details/);
+    assert.equal(isRetryable(new ContextFailure('sensitive')), false);
+    assert.equal(isRetryable(new ExplanationError('network')), true);
+  });
   test('long requests persist beside the unchanged source', async () => {
     const editor = await open(block);
     await hover.explainSelection(editor, token.token);
@@ -263,5 +285,41 @@ suite('Interactive explanations', () => {
     );
     setTimeout(() => token.cancel(), 50);
     await retry;
+  });
+});
+
+suite('Definition boundary', () => {
+  test('VS Code can return external locations but explanations do not follow them', async () => {
+    const doc = await vscode.workspace.openTextDocument({
+      language: 'javascript',
+      content: 'const item = lookup(value);',
+    });
+    const target = vscode.Uri.parse('untitled:private-definition.ts');
+    let count = 0;
+    const registration = vscode.languages.registerDefinitionProvider(
+      { language: 'javascript', scheme: 'untitled' },
+      {
+        provideDefinition() {
+          count++;
+          return new vscode.Location(target, new vscode.Position(0, 0));
+        },
+      },
+    );
+    try {
+      const hits = await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+        'vscode.executeDefinitionProvider',
+        doc.uri,
+        doc.positionAt(14),
+      );
+      assert.ok(
+        hits.some((h) => ('uri' in h ? h.uri : h.targetUri).toString() === target.toString()),
+      );
+      const before = count;
+      const prompt = promptFor(extract(doc.getText(), 'lookup', { selection: true })!, 'concise');
+      assert.doesNotMatch(prompt, /private-definition/);
+      assert.equal(count, before);
+    } finally {
+      registration.dispose();
+    }
   });
 });

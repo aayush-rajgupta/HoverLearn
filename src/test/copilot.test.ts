@@ -132,6 +132,24 @@ suite('Copilot adapter with simulated VS Code models', () => {
     assert.ok(await provider.authorize(token.token));
     assert.equal(calls, 1);
   });
+  test('explicit Copilot choice precedes any probe and cancellation never falls back', async () => {
+    const [first] = await access.discover();
+    access.discover = async () => [first!, { ...first!, id: 'second', name: 'Other' }];
+    let choices = 0;
+    access.pick = async () => {
+      choices++;
+      return undefined;
+    };
+    assert.equal(await provider.authorize(token.token, true), undefined);
+    assert.equal(calls, 0);
+    assert.equal(choices, 1);
+    access.pick = async (models) => models[1];
+    assert.equal((await provider.authorize(token.token, true))?.name, 'Other');
+    assert.equal(saved, 'second');
+    assert.equal(calls, 1);
+    access.preference = () => first!.id;
+    assert.equal((await provider.authorize(token.token, true))?.name, first!.name);
+  });
   test('missing preferred model does not silently change providers or models', async () => {
     access.preference = () => 'missing';
     await assert.rejects(provider.authorize(token.token), /unavailable/);
@@ -179,5 +197,13 @@ suite('Copilot adapter with simulated VS Code models', () => {
     token.cancel();
     assert.equal(await provider.authorize(token.token), undefined);
     assert.equal(calls, 0);
+  });
+  test('model budget failures give specific guidance before sending code', async () => {
+    const original = access.discover;
+    access.discover = async () =>
+      (await original()).map((m) => ({ ...m, maxInputTokens: 300, countTokens: async () => 500 }));
+    const model = await provider.authorize(token.token);
+    await assert.rejects(model!.generate('x'.repeat(500), token.token), /tokens/);
+    assert.equal(calls, 1);
   });
 });
