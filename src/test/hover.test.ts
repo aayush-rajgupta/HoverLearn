@@ -3,7 +3,7 @@ import * as assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Diagnostics, ResponseInfo } from '../diagnostics';
 import { configuration, languages } from '../configuration';
-import type { AIProvider } from '../ai/provider';
+import { AIProvider, ExplanationError } from '../ai/provider';
 import { ExplanationService } from '../hover/explanationService';
 import { HoverProvider } from '../hover/hoverProvider';
 import { mongoose } from './context.test';
@@ -153,6 +153,7 @@ suite('Native editor with simulated AI', () => {
         name: 'Demo',
         generate: async () => {
           count++;
+          if (count === 3) throw new ExplanationError('invalid');
           if (count === 2) return '**HoverLearn** · AI\nprivate-data [click](command:bad)';
           return JSON.stringify({
             explanation: 'Sets `createdAt` and `updatedAt`.',
@@ -172,6 +173,7 @@ suite('Native editor with simulated AI', () => {
         ['live AI', false],
         ['cache', false],
         ['live AI', true],
+        ['live AI', true],
         ['live AI', false],
       ] as const) {
         if (fallback) service.clear();
@@ -190,7 +192,7 @@ suite('Native editor with simulated AI', () => {
         assert.match(report, origin === 'cache' ? /AI request: skipped/ : /AI request: [\d.]+ ms/);
         assert.doesNotMatch(report, /private-data|createdAt|timestamps|command:bad/);
       }
-      assert.equal(count, 3);
+      assert.equal(count, 4);
       log.report(new Error('private-data'));
       assert.doesNotMatch(log.snapshot(simulated), /private-data/);
     } finally {

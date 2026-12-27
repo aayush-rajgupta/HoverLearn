@@ -22,6 +22,20 @@ function member(node: Node) {
     return { owner: node.object, name: node.property.name };
 }
 
+function pathType(node: Node) {
+  if (node.type !== 'ObjectExpression') return;
+  for (const p of node.properties) {
+    if (
+      p.type === 'ObjectProperty' &&
+      !p.computed &&
+      p.key.type === 'Identifier' &&
+      p.key.name === 'type' &&
+      p.value.type !== 'ObjectExpression'
+    )
+      return p.value;
+  }
+}
+
 export function meaningFor(
   symbol: string,
   role: string,
@@ -90,17 +104,18 @@ export function meaningFor(
     if (root !== schema.arguments[0]) return fallback;
     const container = path[2];
     if (container?.type !== 'ObjectExpression') return fallback;
-    if (
-      container !== root &&
-      container.properties.some(
-        (p) =>
-          p.type === 'ObjectProperty' &&
-          !p.computed &&
-          p.key.type === 'Identifier' &&
-          p.key.name === 'type',
+    // Objects below path options (for instance default values) are ordinary data.
+    if (path.slice(3, index - 1).some(pathType)) return 'property';
+    const type = container !== root ? pathType(container) : undefined;
+    if (type) {
+      if (symbol === 'timestamps') return 'property';
+      if (
+        symbol === 'trim' &&
+        (type.type !== 'Identifier' || type.name !== 'String' || lookup('String', type))
       )
-    )
-      return symbol === 'timestamps' ? 'property' : 'schema option';
+        return 'property';
+      return 'schema option';
+    }
     return 'schema field';
   }
   if (symbol === 'Map' && parent?.type === 'NewExpression' && parent.callee === target)

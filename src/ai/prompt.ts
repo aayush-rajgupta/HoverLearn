@@ -7,7 +7,9 @@ function teachingHint(source: CodeContext) {
     case 'schema field':
       return 'This is a Mongoose field name. Explain the declared data, without treating the name as an option.';
     case 'schema option':
-      if (source.symbol === 'trim' && /\btrim\s*:\s*true\b/.test(source.snippet))
+      if (source.trimEnabled === false)
+        return 'Trimming is disabled for this string path. Omit the example.';
+      if (source.trimEnabled === true)
         return 'For Mongoose string trim, explain the assignment setter. Show quoted input with surrounding spaces and its trimmed result using io. Keep interior spaces.';
       if (source.symbol === 'timestamps')
         return 'For Mongoose timestamps check the actual setting and custom names. When enabled, distinguish createdAt on insertion from updatedAt on later writes.';

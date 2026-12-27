@@ -39,10 +39,7 @@ function heading(source: CodeContext, answer: Explanation) {
         break;
     }
   }
-  const known =
-    source.meaning === 'schema option' &&
-    source.symbol === 'trim' &&
-    /\btrim\s*:\s*(?:true|false)\b/.test(source.snippet);
+  const known = source.trimEnabled !== undefined;
   return {
     symbol:
       source.role === 'selected code' ? 'Selection' : source.symbol + (known ? ': boolean' : ''),

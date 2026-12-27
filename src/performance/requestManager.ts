@@ -79,8 +79,12 @@ export class RequestManager {
         throw new ExplanationError('rate');
       this.sent.push(now);
       const started = performance.now();
-      const raw = await bounded(model, prompt, source, this.options.requestTimeout);
-      generation.aiMs = performance.now() - started;
+      let raw: string;
+      try {
+        raw = await bounded(model, prompt, source, this.options.requestTimeout);
+      } finally {
+        generation.aiMs = performance.now() - started;
+      }
       const value = generation.validate ? generation.validate(raw) : raw;
       if (source.token.isCancellationRequested) throw new vscode.CancellationError();
       if (!value.trim() || value.length > 2000) throw new ExplanationError('invalid');

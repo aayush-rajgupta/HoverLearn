@@ -280,3 +280,48 @@ suite('Conservative framework evidence', () => {
     assert.equal(extract(source, 'timestamps')?.meaning, 'property');
   });
 });
+
+suite('Framework boundary regressions', () => {
+  for (const start of [
+    'function f({Schema}){',
+    'function f(){const {Schema}=lib;',
+    'try{}catch(Schema){',
+    'function f([Schema]){',
+  ])
+    test('shadows an import in ' + start, () => {
+      const ctx = extract(
+        "import {Schema} from 'mongoose';" + start + 'return new Schema({}, {timestamps:true})}',
+        'timestamps',
+      )!;
+      assert.equal(ctx.meaning, 'property');
+      assert.doesNotMatch(ctx.evidence.join(' '), /mongoose/);
+    });
+  test('a changed receiver loses its previous model evidence', () => {
+    const ctx = extract(
+      "import m from 'mongoose';let Book=m.model('B');Book=Other;Book.find().populate('author')",
+      'populate',
+    )!;
+    assert.equal(ctx.meaning, 'unresolved call');
+    assert.doesNotMatch(ctx.evidence.join(' '), /mongoose/);
+  });
+  for (const [field, meaning] of [
+    ['{type:Number,trim:true}', 'property'],
+    ['{type:{type:String},trim:String}', 'schema field'],
+    ['{type:Object,default:{trim:true}}', 'property'],
+    ['{type:String,trim:enabled,other:{trim:true}}', 'property'],
+  ])
+    test('avoids a string setter hint for ' + field, () => {
+      const ctx = extract(
+        "import {Schema} from 'mongoose';new Schema({name:" + field + '})',
+        'trim',
+      )!;
+      assert.equal(ctx.meaning, meaning);
+      assert.doesNotMatch(promptFor(ctx, 'concise'), /assignment setter/);
+    });
+  test('only the hovered setting determines whether trimming is enabled', () => {
+    const source =
+      "import {Schema} from 'mongoose';new Schema({name:{type:String,other:{trim:true},trim:false}})";
+    const ctx = extract(source, 'trim')!;
+    assert.doesNotMatch(promptFor(ctx, 'concise'), /assignment setter/);
+  });
+});

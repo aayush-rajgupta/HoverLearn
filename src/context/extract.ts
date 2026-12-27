@@ -1,6 +1,6 @@
 import { framework, meaningFor, Origin } from './meaning';
 import { parse } from '@babel/parser';
-import type { Node } from '@babel/types';
+import type { Identifier, Node } from '@babel/types';
 import { sensitive } from '../security/privacyGuard';
 import type { CodeContext, Target } from './context';
 
@@ -20,6 +20,27 @@ interface Binding extends Origin {
   scope: Span;
 }
 
+// Follow binding positions only. Object keys and default expressions are not bindings.
+function* boundNames(node: Node): Generator<Identifier> {
+  switch (node.type) {
+    case 'Identifier':
+      yield node;
+      break;
+    case 'AssignmentPattern':
+      yield* boundNames(node.left);
+      break;
+    case 'RestElement':
+      yield* boundNames(node.argument);
+      break;
+    case 'ArrayPattern':
+      for (const item of node.elements) if (item) yield* boundNames(item);
+      break;
+    case 'ObjectPattern':
+      for (const part of node.properties)
+        yield* boundNames(part.type === 'RestElement' ? part.argument : part.value);
+      break;
+  }
+}
 function children(node: Node): Located[] {
   const found: Located[] = [];
   function add(item: unknown) {
@@ -93,6 +114,7 @@ export function indexSource(source: string, language: string) {
   }
   const safe = masked.join('');
   const piece = (s: Span) => safe.slice(s.start, s.end).replace(/\s+/g, ' ').trim();
+  const assignments: Identifier[] = [];
   const bindings = new Map<string, Binding[]>();
   function record(binding: Binding) {
     const existing = bindings.get(binding.name);
@@ -121,6 +143,11 @@ export function indexSource(source: string, language: string) {
         ...origin,
       });
     };
+    if (node.type === 'AssignmentExpression') assignments.push(...boundNames(node.left));
+    if (node.type === 'CatchClause' && node.param) {
+      for (const id of boundNames(node.param))
+        record({ name: id.name, text: '', scope: node, start: id.start!, end: id.end! });
+    }
     if (
       node.type === 'FunctionDeclaration' ||
       node.type === 'FunctionExpression' ||
@@ -129,8 +156,7 @@ export function indexSource(source: string, language: string) {
       node.type === 'ClassMethod'
     ) {
       for (const param of node.params) {
-        const id = param.type === 'AssignmentPattern' ? param.left : param;
-        if (id.type === 'Identifier')
+        for (const id of boundNames(param))
           record({
             name: id.name,
             text: '',
@@ -161,6 +187,7 @@ export function indexSource(source: string, language: string) {
         });
       }
     } else if (node.type === 'VariableDeclarator') {
+      if (node.id.type !== 'Identifier') for (const id of boundNames(node.id)) add(id.name, '');
       const value = node.init;
       const mod =
         value?.type === 'CallExpression' &&
@@ -215,6 +242,17 @@ export function indexSource(source: string, language: string) {
       pending.push([child, node.type === 'BlockStatement' ? node : scope]);
   }
 
+  // Without control-flow analysis a reassigned binding no longer proves an origin.
+  for (const id of assignments) {
+    const binding = lookup(id.name, id as Located);
+    if (binding) {
+      binding.text = '';
+      delete binding.value;
+      delete binding.parameterOf;
+      delete binding.annotation;
+      delete binding.imported;
+    }
+  }
   return function extract(target: Target): CodeContext | undefined {
     const { start, end, selection, maxContextSize: limit } = target;
     if (
@@ -364,7 +402,24 @@ export function indexSource(source: string, language: string) {
       selection || optInText
         ? undefined
         : meaningFor(symbol, role, path, (name, node) => lookup(name, node as Located));
-    const context: CodeContext = { language, symbol, role, meaning, enclosing, evidence, snippet };
+    const property = path[1];
+    const trimEnabled =
+      meaning === 'schema option' &&
+      symbol === 'trim' &&
+      property?.type === 'ObjectProperty' &&
+      property.value.type === 'BooleanLiteral'
+        ? property.value.value
+        : undefined;
+    const context: CodeContext = {
+      language,
+      symbol,
+      role,
+      meaning,
+      trimEnabled,
+      enclosing,
+      evidence,
+      snippet,
+    };
     while (JSON.stringify(context).length > limit && evidence.length) evidence.pop();
     while (JSON.stringify(context).length > limit && enclosing.length) enclosing.shift();
     const payload = JSON.stringify(context);

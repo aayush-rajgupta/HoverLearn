@@ -43,6 +43,7 @@ function stringValue(value: unknown) {
 
 // Normalize the optional example before caching without evaluating generated code.
 function exampleFor(value: unknown, source: CodeContext) {
+  if (source.trimEnabled === false) return '';
   let example = '';
   let pair = false;
   if (typeof value === 'string') {
@@ -54,11 +55,7 @@ function exampleFor(value: unknown, source: CodeContext) {
       let before: string;
       let after: string;
       if (value.kind === 'io' && 'input' in value && 'output' in value) {
-        const trimOption =
-          source.meaning === 'schema option' &&
-          source.symbol === 'trim' &&
-          /\btrim\s*:\s*true\b/.test(source.snippet);
-        if (trimOption || source.meaning === 'string trim') {
+        if (source.trimEnabled === true || source.meaning === 'string trim') {
           const input = stringValue(value.input);
           const output = stringValue(value.output);
           if (input === undefined || input.trim() !== output || unsafe.test(input)) return '';

@@ -233,3 +233,18 @@ suite('Compact, grounded hover', () => {
     assert.equal(answer('A B').example, '" A B " → "A B"');
   });
 });
+
+suite('Disabled schema transformations', () => {
+  test('a disabled setter cannot display an example of automatic trimming', () => {
+    const ctx = extract(mongoose.replace('trim:true', 'trim:false'), 'trim')!;
+    const response = parseResponse(
+      JSON.stringify({
+        explanation: 'Leaves surrounding spaces alone.',
+        example: { kind: 'io', input: '" A "', output: '"A"' },
+      }),
+      ctx,
+    );
+    assert.equal(response.example, '');
+    assert.equal(response.explanation, 'Leaves surrounding spaces alone.');
+  });
+});
