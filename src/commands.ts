@@ -69,6 +69,8 @@ export function registerCommands(
       getHover().service.clear();
       vscode.window.setStatusBarMessage('HoverLearn cache cleared', 2500);
     },
+    customizeKeyboardShortcuts: () =>
+      vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', 'HoverLearn'),
     openSettings: () =>
       vscode.commands.executeCommand(
         'workbench.action.openSettings',

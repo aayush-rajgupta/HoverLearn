@@ -186,6 +186,15 @@ suite('Interactive explanations', () => {
     assert.match(ctx.snippet, /return\s*\n/);
     assert.doesNotMatch(ctx.snippet, /privateNote/);
   });
+  test('Customize Keyboard Shortcuts opens the native editor', async () => {
+    const command = 'hoverlearn.customizeKeyboardShortcuts';
+    assert.ok((await vscode.commands.getCommands()).includes(command));
+    await vscode.commands.executeCommand(command);
+    const group = vscode.window.tabGroups.activeTabGroup;
+    for (let i = 0; i < 50 && group.activeTab?.label !== 'Keyboard Shortcuts'; i++) await sleep(30);
+    assert.equal(group.activeTab?.label, 'Keyboard Shortcuts');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+  });
   test('native default keybindings have no overlapping platform shortcut', async () => {
     await vscode.commands.executeCommand('workbench.action.openDefaultKeybindingsFile');
     for (

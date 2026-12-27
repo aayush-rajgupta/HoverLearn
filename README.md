@@ -64,7 +64,7 @@ Select an expression, line, block, function or class. Right-click and choose **H
 | macOS             | Control+Period (`Ctrl+.`) |
 | Windows and Linux | Ctrl+K, then Shift+H      |
 
-On Windows and Linux, `Ctrl+.` remains available for Quick Fix. Customize Explain Selection in **Preferences: Open Keyboard Shortcuts** by searching for `hoverlearn.explainSelection`. Other extensions and user bindings may override it.
+On Windows and Linux, `Ctrl+.` remains available for Quick Fix. Other extensions and user bindings may override these defaults.
 
 Short answers use the native hover. A block or longer selection opens a read-only **Explanation.txt** beside the source, with purpose, flow, syntax, inputs, outputs, side effects and an optional example. It stays open when the pointer moves. Close the tab when done. It is a snapshot and does not update after edits or persist across restarts.
 
@@ -72,20 +72,27 @@ Use **Cancel** in the progress notification to stop. Changing the selection, edi
 
 For selection-only use, turn off **HoverLearn: Enabled** (`hoverlearn.enabled`) or run **HoverLearn: Disable**. Standard IntelliSense remains available. For automatic explanations a status bar message appears on a cache miss while VS Code waits for the result. Reducing the extra dwell may send more requests as you move the pointer.
 
+## Customize keyboard shortcuts
+
+Run **HoverLearn: Customize Keyboard Shortcuts** in the Command Palette. VS Code opens its Keyboard Shortcuts editor filtered to HoverLearn. Right-click a command and choose **Change Keybinding** or **Add Keybinding**, press the desired keys and confirm with Enter. Check the editor for conflicts before confirming.
+
+Choose **Remove Keybinding** to unbind a shortcut or **Reset Keybinding** to restore its default. VS Code stores overrides in the current profile. HoverLearn leaves them unchanged across updates.
+
 ## Commands
 
 All commands use the **HoverLearn** prefix.
 
-| Command                 | Behavior                                                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Authorize AI Provider   | Connect once or remember a model across restarts.                                                                                      |
-| Diagnostics             | Show the running version, extension path, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
-| Forget Authorization    | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                               |
-| Enable                  | Turn on automatic hovers or start authorization if needed.                                                                             |
-| Disable                 | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                 |
-| Explain Selection       | Explain the selection or cursor symbol in a hover or read-only editor.                                                                 |
-| Clear Explanation Cache | Cancel work and release cached answers and local parsing state.                                                                        |
-| Open Settings           | Filter the Settings editor to HoverLearn.                                                                                              |
+| Command                      | Behavior                                                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorize AI Provider        | Connect once or remember a model across restarts.                                                                                      |
+| Diagnostics                  | Show the running version, extension path, provider, model, authorization, formatter, response metadata and sanitized errors in Output. |
+| Forget Authorization         | Disconnect this window and remove the saved model. VS Code permissions remain unchanged.                                               |
+| Enable                       | Turn on automatic hovers or start authorization if needed.                                                                             |
+| Disable                      | Stop automatic requests and clear pending work. Explicit selections remain available while authorized.                                 |
+| Explain Selection            | Explain the selection or cursor symbol in a hover or read-only editor.                                                                 |
+| Clear Explanation Cache      | Cancel work and release cached answers and local parsing state.                                                                        |
+| Customize Keyboard Shortcuts | Open the native Keyboard Shortcuts editor filtered to HoverLearn.                                                                      |
+| Open Settings                | Filter the Settings editor to HoverLearn.                                                                                              |
 
 ## Settings
 

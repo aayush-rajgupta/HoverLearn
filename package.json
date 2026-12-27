@@ -90,6 +90,11 @@
         "category": "HoverLearn"
       },
       {
+        "command": "hoverlearn.customizeKeyboardShortcuts",
+        "title": "Customize Keyboard Shortcuts",
+        "category": "HoverLearn"
+      },
+      {
         "command": "hoverlearn.openSettings",
         "title": "Open Settings",
         "category": "HoverLearn"

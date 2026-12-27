@@ -18,6 +18,7 @@ export async function run() {
   const commands = await vscode.commands.getCommands();
   assert.ok(commands.includes('hoverlearn.authorize'));
   assert.ok(commands.includes('hoverlearn.explainSelection'));
+  assert.ok(commands.includes('hoverlearn.customizeKeyboardShortcuts'));
   assert.equal(extension.packageJSON.version, '0.4.1');
   const binding = extension.packageJSON.contributes.keybindings[0];
   assert.equal(binding.mac, 'ctrl+.');
