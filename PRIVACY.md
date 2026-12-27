@@ -9,7 +9,7 @@ Once connected, **Explain Selected Code** explicitly requests an explanation. Ch
 ## What is processed
 
 - A local worker parses a bounded snapshot of the current editor document. It never searches your repository, reads dependency files, follows imports, or executes source.
-- The model receives instructions, the language, symbol and syntactic role, a small code fragment or filtered selection, enclosing constructs, and relevant declaration or import evidence. Import evidence may include relative module specifiers. The default serialized context budget is 2,000 UTF-16 code units.
+- The model receives instructions, the language, symbol and syntactic role, a small code fragment or filtered selection, enclosing constructs, and relevant declaration or import evidence. A short label can describe the inferred use, such as an array method or schema option. Import evidence may include relative module specifiers. The default serialized context budget is 2,000 UTF-16 code units.
 - HoverLearn does not attach files, repository contents, document URIs or absolute editor paths. A short expression can represent much of a tiny file. Explicit selections may cover all the code you selected.
 - Comments and literal values are masked in normal snippets. Opting into hovers inside comments or strings allows a short text fragment around that target. Identifiers, structure, numeric values, library names and relevant module paths can still disclose sensitive information.
 - GitHub Copilot processes the request through the VS Code Language Model API. Account policies, model availability, charges, retention and handling are governed by your provider and organization. Review [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) and organizational policy before use.
@@ -22,7 +22,7 @@ The prompt marks code as untrusted. The model receives no tools. Responses appea
 
 ## Storage and control
 
-There is no extension telemetry or analytics service. Local diagnostics use fixed error descriptions and optional timings. They exclude source, prompts, generated answers and provider error bodies. VS Code and Copilot have their own logging and telemetry controls.
+There is no extension telemetry or analytics service. Local diagnostics retain fixed error descriptions and the last completed response’s source category, validation result and phase durations in memory. They exclude source, prompts, generated answers and provider error bodies. VS Code and Copilot have their own logging and telemetry controls.
 
 Answers live in a per-window memory cache with hashed keys. Entries expire on lookup or eviction. One local parser worker retains the most recent document index until replaced, cleared, or idle for 60 seconds. **Clear Explanation Cache** cancels work and clears these resources. **Disable** turns off automatic hover requests. **Authorize & Remember** saves only the model ID in local extension global state for this profile. Restoration checks availability and model permission without sending a prompt. VS Code enforces consent on actual requests and may prompt again if access changes. **This Window Only** clears the saved model on successful connection. **Forget Authorization** disconnects the current window and removes the saved choice for future windows. To revoke access across sessions, use VS Code's language model permissions. User settings persist.
 

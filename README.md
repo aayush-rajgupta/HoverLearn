@@ -16,11 +16,7 @@ const user = new Schema({
 
 Hover over `trim`. A useful answer might look like this.
 
-> `trim: boolean`
->
-> Mongoose · Schema option
->
-> ---
+> `trim: boolean` · Mongoose · Schema option
 >
 > Removes leading and trailing whitespace when a string value is assigned.
 >
@@ -30,15 +26,15 @@ Hover over `trim`. A useful answer might look like this.
 > " Shivam " → "Shivam"
 > ```
 >
-> ---
->
 > _HoverLearn · Copilot_
 
 On `email.trim()` the target is a method call. HoverLearn sends different syntax and declaration evidence for each case. The example above illustrates the intended result. Actual answers vary and may be wrong. See the [Mongoose setter reference](<https://mongoosejs.com/docs/api/schemastring.html#SchemaString.prototype.trim()>).
 
+The local parser checks how the name is used. For example, a field named `timestamps` in the schema definition and the `timestamps` option in the second argument do different jobs. HoverLearn also checks the receiver of `map()` and `populate()`, the constructor behind `new Map()`, and the callback that supplies Express `next`. When the implementation is unclear, the prompt asks the model to say so.
+
 ## When examples help
 
-HoverLearn asks for one or two sentences on the effect of the code. A transformation can show input and output, a query can show how a result changes, and syntax can use a short highlighted snippet. Simple explanations can stand alone. Examples use synthetic data and are never executed.
+HoverLearn asks for one or two sentences on the effect of the code. A transformation can show input and output, a query can show how a result changes, and syntax can use a short highlighted snippet. Simple explanations can stand alone. The explanation and optional example come from one request. HoverLearn asks for synthetic data and never executes the example.
 
 For example, when `populate("author")` finds a matching Mongoose document, the returned book can expose author details while the stored reference stays unchanged.
 
@@ -96,12 +92,12 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 
 ## Troubleshooting
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.3.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-0.3.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.
 - **Some symbols have no answer** — the parser skips unsafe context, incomplete syntax it cannot parse, oversized selections, files over 262,144 UTF-16 code units, and files over 12,000 lines. Start with a single complete expression.
-- **Slow or intermittent answers** — check **Output → HoverLearn**. Automatic failures stay quiet. Network and timeout failures trigger a short pause. A blocked model pauses new requests for a minute. Debug logging records elapsed handler time. VS Code's initial hover delay, other providers and network time can all affect perceived latency.
+- **Slow or intermittent answers** — check **Output → HoverLearn**. Automatic failures stay quiet. Network and timeout failures trigger a short pause. A blocked model pauses new requests for a minute. Run **HoverLearn: Diagnostics** after a hover to see extraction, AI request, formatting and total time. A cache hit skips the AI request and the extra dwell. Debug logging records elapsed handler time. VS Code's initial hover delay, other providers and network time can all affect perceived latency.
 
 ## Build and test from source
 
@@ -118,6 +114,8 @@ npm run test:vsix
 The check script compiles strict TypeScript, runs ESLint and checks Prettier formatting. Tests run in an isolated Extension Development Host with simulated models. The runner uses the standard VS Code installation on macOS, accepts `VSCODE_EXECUTABLE_PATH`, or downloads a test build. The package command creates the VSIX locally. The final command installs it into a temporary VS Code profile and checks activation, commands and the bundled parser.
 
 Press F5 to launch **Run HoverLearn**. For manual Copilot verification, authorize in that window, open the Mongoose example above, then compare `trim: true` with `' hello '.trim()`. Check that ordinary IntelliSense still appears, the explanation distinguishes a schema setter from a string method, and a repeated hover is fast. Try an Express route, a TypeScript declaration and selected code. Disable automatic explanations and confirm only standard hovers remain. Use synthetic examples.
+
+The [evaluation dataset](evaluation/cases.json) contains 47 synthetic cases. See the [scoring guide](evaluation/README.md) for the separate, user-initiated live review. The dataset lives in the source repository.
 
 See [Architecture and testing](ARCHITECTURE.md), [Privacy](PRIVACY.md) and the [Changelog](CHANGELOG.md).
 

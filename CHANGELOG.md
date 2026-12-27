@@ -2,6 +2,10 @@
 
 ## 0.3.0 — 2026-12-27
 
+- Distinguished Mongoose options, schema fields and queries from similarly named properties and calls. Added local evidence for Express callbacks, string trimming, array mapping and Map constructors.
+- Combined the symbol and context on one line and removed both separators. Kept native IntelliSense, highlighted examples and a short provider credit.
+- Added phase timings to Diagnostics and 47 synthetic evaluation cases with a separate live grading guide.
+
 - Added optional input/output examples, before/after comparisons and short syntax-highlighted snippets.
 - Updated prompts to explain the practical effect and important nuances in context.
 - Preserved significant string whitespace and filtered incomplete, repetitive or oversized examples independently from the explanation.
