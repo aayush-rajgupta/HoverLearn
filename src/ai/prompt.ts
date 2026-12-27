@@ -3,19 +3,31 @@ export type Detail = 'concise' | 'balanced' | 'detailed';
 const lengths = { concise: 32, balanced: 48, detailed: 72 };
 
 function teachingHint(source: CodeContext) {
-  const mongoose = source.evidence.some((item) =>
-    /(?:from mongoose$|require\(mongoose\)$)/.test(item),
-  );
-  if (
-    mongoose &&
-    source.role === 'object property' &&
-    source.symbol === 'trim' &&
-    /\btrim\s*:\s*true\b/.test(source.snippet)
-  ) {
-    return 'For Mongoose string trim, explain the assignment setter. Show a quoted string with surrounding spaces and its trimmed result using io. Keep interior spaces.';
-  }
-  if (mongoose && source.symbol === 'populate' && source.role === 'method or function call') {
-    return 'For Mongoose populate show a reference before and after the query, assuming a matching document. Distinguish the returned data from the stored reference.';
+  switch (source.meaning) {
+    case 'schema field':
+      return 'This is a Mongoose field name. Explain the declared data, without treating the name as an option.';
+    case 'schema option':
+      if (source.symbol === 'trim' && /\btrim\s*:\s*true\b/.test(source.snippet))
+        return 'For Mongoose string trim, explain the assignment setter. Show quoted input with surrounding spaces and its trimmed result using io. Keep interior spaces.';
+      if (source.symbol === 'timestamps')
+        return 'For Mongoose timestamps check the actual setting and custom names. When enabled, distinguish createdAt on insertion from updatedAt on later writes.';
+      return 'Explain this Mongoose option as configured. Check false values and custom settings before showing an effect.';
+    case 'property':
+      return 'Treat this as a property. Its spelling alone gives it no automatic behavior. Do not assume a framework.';
+    case 'string trim':
+      return 'Show quoted input and output using io. A trimmed string is returned. Preserve interior spaces and distinguish the original value.';
+    case 'array map':
+      return 'Explain how the callback builds a new array of results. Use io if useful. Account for side effects in the callback.';
+    case 'map constructor':
+      return 'Explain the key-value collection being created. Show set and get if useful.';
+    case 'constructor':
+      return 'This constructor name is locally bound. Use its declaration instead of assuming a built-in.';
+    case 'express next':
+      return 'Explain Express middleware control flow for the actual argument. Distinguish passing an error from continuing normally. Calling next does not itself return from this handler.';
+    case 'mongoose populate':
+      return 'For Mongoose populate show a reference before and after a match. Distinguish returned data from the stored reference.';
+    case 'unresolved call':
+      return 'The receiver or implementation is uncertain. Use visible evidence, qualify likely behavior and avoid naming a framework from spelling alone.';
   }
   if (source.role === 'object property') {
     return 'For an option, show its effect on a value or record instead of declaring the configuration. Check whether it is enabled. Do not silently correct a misspelled option.';
@@ -33,11 +45,11 @@ export function promptFor(context: CodeContext, detail: Detail) {
   return [
     'Teach a beginner reading this code. Return only one JSON object in English:',
     '{"library":"","context":"","explanation":"","example":null}',
-    'Use the exact relevant imported package for library, otherwise leave empty. Context is a short role such as Schema option or String method. Distinguish configuration, calls and declarations using the evidence. Never guess a library or signature.',
-    'Explain what happens here, when, and why it matters in one or two natural sentences. Include a nuance only if it changes understanding. No introductions, definitions without context, generic benefits or headings. Use single backticks for inline identifiers. Maximum ' +
+    'Use the exact relevant imported package for library, otherwise leave empty. Context is a short role such as Schema option or String method. Distinguish configuration, calls and declarations using the evidence. Respect local meaning when given. If evidence is insufficient, say what is uncertain. Never guess a library or signature.',
+    'Explain what happens here, when, and why it matters in one or two natural sentences. Include a nuance only if it changes understanding. Use simple words. Skip introductions, textbook definitions, repetition and headings. Use single backticks for inline identifiers. Maximum ' +
       lengths[detail] +
       ' words excluding example.',
-    'Use null when an example adds nothing or accuracy is uncertain. Prefer an example for transformations, unfamiliar syntax, library methods, settings and hidden behavior. Choose ONE shape:',
+    'Use null if an example adds little or is uncertain. Prefer a short demonstration to more prose. Prefer an example for transformations, unfamiliar syntax, library methods, settings and hidden behavior. Choose ONE shape:',
     '{"kind":"io","input":"expression or value","output":"result"} for a transformation. Quote string values inside the JSON strings and preserve meaningful spaces.',
     '{"kind":"beforeAfter","before":"original state","after":"resulting state"} for changed data shapes.',
     '{"kind":"code","code":"short snippet"} for behavior best shown in code. Show the effect, e.g. a result comment. Use the same language and library as the target.',

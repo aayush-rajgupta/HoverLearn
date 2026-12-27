@@ -20,7 +20,7 @@ suite('Native hover presentation', () => {
     assert.equal(md.supportHtml, false);
     assert.match(
       md.value,
-      /^`trim: boolean`\n\nMongoose · Schema option\n\n---\n\nRemoves whitespace when `email` is assigned\./,
+      /^`trim: boolean` · Mongoose · Schema option\n\nRemoves whitespace when `email` is assigned\./,
     );
     assert.ok(md.value.includes('```javascript\n" Shivam " → "Shivam"\n```'));
     assert.ok(md.value.endsWith('*HoverLearn · Copilot*'));
@@ -37,7 +37,7 @@ suite('Native hover presentation', () => {
       },
       method,
     );
-    assert.match(md.value, /^`trim`\n\nTypeScript · String method/);
+    assert.match(md.value, /^`trim` · TypeScript · Method or function call/);
     assert.match(md.value, /```typescript/);
     assert.doesNotMatch(md.value, /spoof|boolean|mongoose/i);
   });
@@ -154,7 +154,7 @@ suite('Adaptive examples', () => {
     for (const example of [null, undefined, '']) {
       const text = render(example, keyword);
       assert.doesNotMatch(text, /Example|```/);
-      assert.match(text, /Shows the effect here\.\n\n---\n\n\*HoverLearn · Copilot\*/);
+      assert.match(text, /Shows the effect here\.\n\n\*HoverLearn · Copilot\*/);
     }
   });
   test('the document owns the highlighting language for typed snippets', () => {
@@ -186,5 +186,50 @@ suite('Adaptive examples', () => {
       assert.match(text, /Shows the effect/);
       assert.doesNotMatch(text, /Example|command:|<img/);
     }
+  });
+});
+
+suite('Compact, grounded hover', () => {
+  test('ambiguous calls and ordinary keys resist unrelated framework labels', () => {
+    for (const [source, word, library, context] of [
+      ["import m from 'mongoose'; helper.populate(m);", 'populate', 'mongoose', 'Query method'],
+      [
+        "import m from 'mongoose'; const opts={timestamps:true,owner:m};",
+        'timestamps',
+        'mongoose',
+        'Schema option',
+      ],
+      ["import express from 'express';next(express);", 'next', 'express', 'Middleware'],
+    ] as const) {
+      const ctx = extract(source, word)!;
+      const answer = parseResponse(
+        JSON.stringify({ library, context, explanation: 'The effect is unclear.' }),
+        ctx,
+      );
+      const md = formatExplanation(ctx, answer, 'Copilot').value;
+      assert.doesNotMatch(md, /Mongoose|Express|Schema option|Query method|Middleware/i);
+      assert.doesNotMatch(md, /---|\n\n\n/);
+    }
+  });
+  test('removes adjacent duplicate sentences and retains a distinct caveat', () => {
+    const ctx = extract(mongoose, 'trim')!;
+    const result = parseResponse(
+      JSON.stringify({ explanation: 'Trims the value. Trims the value. Interior spaces stay.' }),
+      ctx,
+    );
+    assert.equal(result.explanation, 'Trims the value. Interior spaces stay.');
+  });
+  test('preserves whitespace and rejects wrong string trim results', () => {
+    const ctx = extract("const name=' x '.trim();", 'trim')!;
+    const answer = (output: string) =>
+      parseResponse(
+        JSON.stringify({
+          explanation: 'Returns a trimmed string.',
+          example: { kind: 'io', input: ' A B ', output },
+        }),
+        ctx,
+      );
+    assert.equal(answer('AB').example, '');
+    assert.equal(answer('A B').example, '" A B " → "A B"');
   });
 });

@@ -66,6 +66,7 @@ export class ExplanationService {
       doc.version !== version ||
       this.provider.current()?.id !== model.id;
     try {
+      const extracting = performance.now();
       const context = await this.extractor.extract(
         doc,
         {
@@ -79,29 +80,28 @@ export class ExplanationService {
         },
         source.token,
       );
+      const contextMs = performance.now() - extracting;
       if (!context || stale()) return;
       const prompt = promptFor(context, options.detailLevel);
       // Parse during the intentional dwell time. Cached answers skip it entirely.
       const wait = selection ? 0 : Math.max(0, options.hoverDelay - (performance.now() - started));
       let cached = false;
+      let aiMs: number | undefined;
       let fallback = false;
       let answer: Explanation;
       try {
         const result = await this.requests.request(
           this.provider.id,
-          {
-            id: model.id,
-            name: model.name,
-            generate: async (input, signal) => {
-              const answer = await model.generate(input, signal);
-              return JSON.stringify(parseResponse(answer, context));
-            },
-          },
+          model,
           prompt,
           source.token,
           wait,
-          () => {
-            cached = true;
+          {
+            validate: (raw) => JSON.stringify(parseResponse(raw, context)),
+            onResult: (origin, duration) => {
+              cached = origin === 'cache';
+              aiMs = duration;
+            },
           },
         );
         answer = JSON.parse(result) as Explanation;
@@ -117,9 +117,13 @@ export class ExplanationService {
         };
       }
       if (stale()) return;
+      const formatting = performance.now();
       const markdown = formatExplanation(context, answer, this.provider.name);
       this.diagnostics?.response({
         source: cached ? 'cache' : 'live AI',
+        contextMs,
+        aiMs,
+        formatMs: performance.now() - formatting,
         fallback,
         latency: performance.now() - started,
       });

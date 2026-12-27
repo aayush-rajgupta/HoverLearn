@@ -11,6 +11,7 @@ export interface CodeContext {
   language: string;
   symbol: string;
   role: string;
+  meaning?: ReturnType<typeof import('./meaning').meaningFor>;
   enclosing: string[];
   evidence: string[];
   snippet: string;

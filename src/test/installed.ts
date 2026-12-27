@@ -24,7 +24,7 @@ export async function run() {
   const diagnostics = await vscode.commands.executeCommand<string>('hoverlearn.diagnostics');
   assert.ok(diagnostics.includes('Running version: ' + extension.packageJSON.version));
   assert.ok(diagnostics.includes('Installed extension path: ' + path));
-  assert.match(diagnostics, /Active formatter: structured-v3/);
+  assert.match(diagnostics, /Active formatter: structured-v4/);
   assert.match(diagnostics, /Last response source: none/);
   await vscode.commands.executeCommand('workbench.action.closePanel');
   const source = "import m from 'mongoose';const s=new m.Schema({email:{type:String,trim:true}});";
@@ -41,6 +41,7 @@ export async function run() {
     });
     const [result] = (await message) as [ParseResponse];
     assert.equal(result.context?.role, 'object property');
+    assert.equal(result.context.meaning, 'schema option');
     assert.match(result.context.evidence.join(' '), /mongoose/);
     assert.ok(result.context);
     const load = createRequire(join(path, 'package.json'));
@@ -68,6 +69,7 @@ export async function run() {
       for (const [name, kind] of [
         ['Default Light+', vscode.ColorThemeKind.Light],
         ['Default Dark+', vscode.ColorThemeKind.Dark],
+        ['Default High Contrast', vscode.ColorThemeKind.HighContrast],
       ] as const) {
         await vscode.workspace
           .getConfiguration('workbench')
@@ -84,7 +86,12 @@ export async function run() {
           .flatMap((h) => h.contents)
           .map((c) => (typeof c === 'string' ? c : c.value))
           .join(' ');
-        assert.match(markdown, /Mongoose · Schema option/);
+        assert.match(markdown, /^`trim: boolean` · Mongoose · Schema option\n\nRemoves/m);
+        const section = markdown.slice(
+          markdown.indexOf('`trim: boolean`'),
+          markdown.indexOf('HoverLearn · Copilot'),
+        );
+        assert.doesNotMatch(section, /---|\n\n\n/);
         assert.match(markdown, /```javascript/);
         assert.ok(markdown.includes('" Shivam " → "Shivam"'));
         assert.match(markdown, /HoverLearn · Copilot/);

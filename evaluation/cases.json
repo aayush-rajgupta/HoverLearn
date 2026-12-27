@@ -1,0 +1,472 @@
+[
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "trim",
+    "source": "const clean = \"  Ada Lovelace \".trim();",
+    "context": "string trim",
+    "expected": "Returns a string with whitespace removed at both ends.",
+    "example": "io",
+    "avoid": "Removing internal spaces or mutating the original"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "map",
+    "source": "const ids = [1,2,3]; const doubled = ids.map(x => x * 2);",
+    "context": "array map",
+    "expected": "Builds a new array of doubled numbers.",
+    "example": "io",
+    "avoid": "Changing the original numbers"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "Map",
+    "source": "const index = new Map();",
+    "context": "map constructor",
+    "expected": "Creates an empty collection keyed by arbitrary values.",
+    "example": "code",
+    "avoid": "Transforming an array"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "map",
+    "source": "const view = lens.map(f);",
+    "context": "unresolved call",
+    "expected": "Explain the call and qualify what the receiver returns.",
+    "example": "omit",
+    "avoid": "Assuming an array"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "next",
+    "source": "const cursor = rows.values(); const step = cursor.next();",
+    "context": "unresolved call",
+    "expected": "If this is an iterator, advances it to a result with value and done.",
+    "example": "beforeAfter",
+    "avoid": "Continuing middleware"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "timestamps",
+    "source": "const config = {timestamps: true};",
+    "context": "property",
+    "expected": "Stores a flag whose effect depends on its consumer.",
+    "example": "omit",
+    "avoid": "Automatically creating dates"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "populate",
+    "source": "function populate(x){return x} const row = populate(input);",
+    "context": "unresolved call",
+    "expected": "Calls the local function. Qualify the result if its body is absent.",
+    "example": "omit",
+    "avoid": "Looking up a database record"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "filter",
+    "source": "const amounts = [1,-2,3].filter(x => x > 0);",
+    "context": "call",
+    "expected": "Keeps positive elements in a new array.",
+    "example": "io",
+    "avoid": "Returning booleans"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "const",
+    "source": "const settings = {}; settings.dark = true;",
+    "context": "keyword",
+    "expected": "Prevents rebinding while allowing a property change.",
+    "example": "code",
+    "avoid": "Freezing the object"
+  },
+  {
+    "group": "JavaScript",
+    "language": "javascript",
+    "target": "trim",
+    "source": "const flags = {trim:true};",
+    "context": "property",
+    "expected": "Stores a setting for another piece of code to interpret.",
+    "example": "omit",
+    "avoid": "Trimming values immediately"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "trim",
+    "source": "function clean(s:string){return s.trim()}",
+    "context": "string trim",
+    "expected": "Returns a trimmed string without changing s.",
+    "example": "io",
+    "avoid": "A schema option"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "map",
+    "source": "function names(xs: string[]){return xs.map(s => s.length)}",
+    "context": "array map",
+    "expected": "Builds a new array of string lengths.",
+    "example": "io",
+    "avoid": "Creating a Map"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "Map",
+    "source": "class Map { zoom = 2 } const city = new Map();",
+    "context": "constructor",
+    "expected": "Constructs an instance of the local class.",
+    "example": "omit",
+    "avoid": "Built-in key storage"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "keyof",
+    "source": "type User = {id:number,active:boolean}; type Field = keyof User;",
+    "context": "keyword",
+    "expected": "Restricts fields to property names of User.",
+    "example": "code",
+    "avoid": "An array of values at runtime"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "readonly",
+    "source": "interface Config {readonly port: number}",
+    "context": "keyword",
+    "expected": "Disallows assignment through this type.",
+    "example": "code",
+    "avoid": "Runtime immutability"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "satisfies",
+    "source": "const options = {mode:1} satisfies {mode:number};",
+    "context": "keyword",
+    "expected": "Checks compatibility while retaining the expression type.",
+    "example": "code",
+    "avoid": "Converting data at runtime"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "Partial",
+    "source": "interface User {name:string}; type Patch = Partial<User>;",
+    "context": "identifier",
+    "expected": "Makes top-level fields optional for a patch.",
+    "example": "code",
+    "avoid": "Recursively changing nested objects"
+  },
+  {
+    "group": "TypeScript",
+    "language": "typescript",
+    "target": "as",
+    "source": "const value = data as number;",
+    "context": "keyword",
+    "expected": "Asserts a type to the compiler.",
+    "example": "omit",
+    "avoid": "Parsing or validating a number"
+  },
+  {
+    "group": "Node.js",
+    "language": "javascript",
+    "target": "readFile",
+    "source": "import {readFile} from 'node:fs/promises'; const data = await readFile(path);",
+    "context": "call",
+    "expected": "Reads a file asynchronously and resolves to a buffer without an encoding.",
+    "example": "code",
+    "avoid": "Always returning text"
+  },
+  {
+    "group": "Node.js",
+    "language": "javascript",
+    "target": "join",
+    "source": "const path = require('node:path'); const file = path.join(dir,name);",
+    "context": "call",
+    "expected": "Joins and normalizes path segments for this platform.",
+    "example": "io",
+    "avoid": "Creating files"
+  },
+  {
+    "group": "Node.js",
+    "language": "javascript",
+    "target": "once",
+    "source": "import {EventEmitter} from 'node:events'; const bus = new EventEmitter(); bus.once(event, handler);",
+    "context": "call",
+    "expected": "Registers a listener that runs at most once for that event.",
+    "example": "code",
+    "avoid": "Running immediately"
+  },
+  {
+    "group": "Node.js",
+    "language": "javascript",
+    "target": "from",
+    "source": "import {Buffer} from 'node:buffer'; const bytes = Buffer.from([65,66]);",
+    "context": "call",
+    "expected": "Creates a buffer from byte values.",
+    "example": "io",
+    "avoid": "Interpreting numbers as text digits"
+  },
+  {
+    "group": "Node.js",
+    "language": "javascript",
+    "target": "cwd",
+    "source": "import process from 'node:process'; const base = process.cwd();",
+    "context": "call",
+    "expected": "Reads the current working directory of the process.",
+    "example": "omit",
+    "avoid": "Always the script directory"
+  },
+  {
+    "group": "Node.js",
+    "language": "javascript",
+    "target": "createReadStream",
+    "source": "const fs = require('node:fs'); const input = fs.createReadStream(path);",
+    "context": "call",
+    "expected": "Provides file data in chunks through a readable stream.",
+    "example": "code",
+    "avoid": "Loading the entire file first"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "next",
+    "source": "import express from 'express'; const app=express(); app.use((req,res,next)=>next());",
+    "context": "express next",
+    "expected": "Passes control to subsequent middleware.",
+    "example": "omit",
+    "avoid": "Sending a response or returning from the function by itself"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "next",
+    "source": "const e=require('express'); const app=e(); app.use((req,res,next)=>next(err));",
+    "context": "express next",
+    "expected": "Passes an error into error handling if err is an error.",
+    "example": "code",
+    "avoid": "Always continuing normally"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "next",
+    "source": "import {Router} from 'express'; const r=Router(); r.get('/',(req,res,next)=>{if(!req.user)return next(); res.end()});",
+    "context": "express next",
+    "expected": "Continues for a missing user and returns from this handler.",
+    "example": "omit",
+    "avoid": "Calling res.end in both branches"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "next",
+    "source": "import e from 'express'; const app=e(); app.use((req,res,next)=>cursor.next());",
+    "context": "unresolved call",
+    "expected": "Calls a method on cursor, whose implementation is unknown.",
+    "example": "omit",
+    "avoid": "Invoking the callback parameter"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "json",
+    "source": "import express from 'express'; const app=express(); app.use(express.json());",
+    "context": "call",
+    "expected": "Creates body-parsing middleware for matching JSON requests.",
+    "example": "beforeAfter",
+    "avoid": "Sending a JSON response"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "status",
+    "source": "const e=require('express'); const app=e(); app.get('/',(req,res)=>res.status(201).end());",
+    "context": "call",
+    "expected": "Sets the response status before end finishes it.",
+    "example": "code",
+    "avoid": "Sending the body with status alone"
+  },
+  {
+    "group": "Express",
+    "language": "javascript",
+    "target": "use",
+    "source": "import express from 'express'; const app=express(); app.use(logger);",
+    "context": "call",
+    "expected": "Registers middleware in order for matching requests.",
+    "example": "omit",
+    "avoid": "Immediately calling logger with no request"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "useState",
+    "source": "import {useState} from 'react'; function Counter(){const [n,setN]=useState(0);return <b>{n}</b>}",
+    "context": "call",
+    "expected": "Initializes state and returns the render value and updater.",
+    "example": "code",
+    "avoid": "An immediate change to this render's variable"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "useEffect",
+    "source": "import {useEffect} from 'react'; function Panel(){useEffect(()=>subscribe(id),[id]);return null}",
+    "context": "call",
+    "expected": "Runs after commit and resynchronizes when id changes. Cleanup depends on the return value.",
+    "example": "code",
+    "avoid": "Always running exactly once"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "useRef",
+    "source": "import {useRef} from 'react'; function Input(){const field=useRef(null);return <input ref={field}/>}",
+    "context": "call",
+    "expected": "Keeps a stable reference across renders.",
+    "example": "code",
+    "avoid": "Changing current automatically re-renders"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "useMemo",
+    "source": "import {useMemo} from 'react'; function List(){const rows=useMemo(()=>sort(items),[items]);return null}",
+    "context": "call",
+    "expected": "Can reuse a computed result while items stays the same.",
+    "example": "omit",
+    "avoid": "A permanent cache"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "useCallback",
+    "source": "import {useCallback} from 'react'; function Menu(){const close=useCallback(()=>hide(id),[id]);return null}",
+    "context": "call",
+    "expected": "Can reuse a function identity while id stays the same.",
+    "example": "omit",
+    "avoid": "Calling hide during render"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "key",
+    "source": "const view = items.map(item => <Row key={item.id} item={item}/>);",
+    "context": "identifier",
+    "expected": "Helps React match siblings across renders.",
+    "example": "beforeAfter",
+    "avoid": "A regular prop read by Row"
+  },
+  {
+    "group": "React",
+    "language": "javascriptreact",
+    "target": "disabled",
+    "source": "const save = <button disabled={busy}>Save</button>;",
+    "context": "identifier",
+    "expected": "Disables the button when busy is true.",
+    "example": "omit",
+    "avoid": "Hiding the button"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "trim",
+    "source": "import {Schema} from 'mongoose';new Schema({title:{type:String,trim:true}});",
+    "context": "schema option",
+    "expected": "Trims outer whitespace on string assignment.",
+    "example": "io",
+    "avoid": "Removing internal spaces or rewriting existing rows"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "trim",
+    "source": "const m=require('mongoose');new m.Schema({name:{type:String,trim:false}});",
+    "context": "schema option",
+    "expected": "Leaves automatic trimming disabled.",
+    "example": "omit",
+    "avoid": "Always trimming"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "timestamps",
+    "source": "import {Schema as S} from 'mongoose';new S({name:String},{timestamps:true});",
+    "context": "schema option",
+    "expected": "Tracks creation and update times using createdAt and updatedAt by default.",
+    "example": "beforeAfter",
+    "avoid": "Resetting createdAt on every ordinary save"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "timestamps",
+    "source": "import m from 'mongoose';new m.Schema({timestamps:Boolean});",
+    "context": "schema field",
+    "expected": "Declares a Boolean field with this name.",
+    "example": "omit",
+    "avoid": "Turning on automatic dates"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "timestamps",
+    "source": "const {Schema}=require('mongoose');new Schema({}, {timestamps:false});",
+    "context": "schema option",
+    "expected": "Disables automatic timestamp management in these options.",
+    "example": "omit",
+    "avoid": "Deleting existing fields"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "populate",
+    "source": "import m from 'mongoose';const Book=m.model('Book');Book.find().populate('author');",
+    "context": "mongoose populate",
+    "expected": "Requests related data in returned results when references match.",
+    "example": "beforeAfter",
+    "avoid": "Overwriting stored references"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "populate",
+    "source": "import m from 'mongoose'; helper.populate(m);",
+    "context": "unresolved call",
+    "expected": "Calls a helper. The argument does not identify its implementation.",
+    "example": "omit",
+    "avoid": "Assuming a Mongoose query"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "unique",
+    "source": "import mongoose from 'mongoose';new mongoose.Schema({email:{type:String,unique:true}});",
+    "context": "schema option",
+    "expected": "Requests a unique index for this field.",
+    "example": "code",
+    "avoid": "A normal Mongoose validator"
+  },
+  {
+    "group": "Mongoose",
+    "language": "javascript",
+    "target": "required",
+    "source": "const {Schema}=require('mongoose');new Schema({age:{type:Number,required:true}});",
+    "context": "schema option",
+    "expected": "Makes the path required for validation.",
+    "example": "code",
+    "avoid": "Rejecting zero just because it is falsy"
+  }
+]

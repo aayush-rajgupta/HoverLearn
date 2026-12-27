@@ -167,3 +167,116 @@ suite('Context regression cases', () => {
       assert.equal(extract(source, word), undefined);
   });
 });
+
+suite('Local meaning in the provider payload', () => {
+  const cases = [
+    [mongoose, 'trim', 'schema option'],
+    [
+      "const {Schema:S}=require('mongoose');new S({}, {timestamps:true});",
+      'timestamps',
+      'schema option',
+    ],
+    ["import m from 'mongoose';new m.Schema({timestamps:Boolean});", 'timestamps', 'schema field'],
+    ["import m from 'mongoose';new m.Schema({trim:String});", 'trim', 'schema field'],
+    ["import m from 'mongoose';const opts={timestamps:true,owner:m};", 'timestamps', 'property'],
+    ["import m from 'mongoose';new m.Schema({x:{default:()=>({trim:true})}});", 'trim', 'property'],
+    [
+      "import {Schema} from 'mongoose';function build(Schema){return new Schema({}, {timestamps:true});}",
+      'timestamps',
+      'property',
+    ],
+    [
+      "import express from 'express'; const app=express();app.use((req,res,next)=>{next()});",
+      'next',
+      'express next',
+    ],
+    [
+      "const e=require('express'); const r=e.Router();r.get('/',(req,res,next)=>next(err));",
+      'next',
+      'express next',
+    ],
+    [
+      "import express from 'express';const app=express();function next(){}app.use(()=>next());",
+      'next',
+      'unresolved call',
+    ],
+    [
+      "import e from 'express';const app=e();app.use((req,res,next)=>cursor.next());",
+      'next',
+      'unresolved call',
+    ],
+    [
+      "import e from 'express';const app=e();app.use((req,res,next)=>{function f(next){next()}});",
+      'next',
+      'unresolved call',
+    ],
+    [
+      "import m from 'mongoose'; const Book=m.model('B');Book.find().populate('author');",
+      'populate',
+      'mongoose populate',
+    ],
+    [
+      "import {model} from 'mongoose';const Book=model('Book');const query=Book.findOne();query.populate('x');",
+      'populate',
+      'mongoose populate',
+    ],
+    ["import m from 'mongoose';helper.populate(m);", 'populate', 'unresolved call'],
+    [
+      "import m from 'mongoose';function populate(x){return x}populate(m);",
+      'populate',
+      'unresolved call',
+    ],
+    ["const names=['a'];names.map(x=>x);", 'map', 'array map'],
+    ['const a=new Map();', 'Map', 'map constructor'],
+    ['class Map{} const a=new Map();', 'Map', 'constructor'],
+    ["' private '.trim();", 'trim', 'string trim'],
+    ['const x=widget.trim();', 'trim', 'unresolved call'],
+  ] as const;
+  for (const [source, word, meaning] of cases)
+    test(word + ' in ' + source, () => {
+      const ctx = extract(source, word)!;
+      const prompt = promptFor(ctx, 'concise');
+      const payload = JSON.parse(prompt.split('\n').at(-1)!);
+      assert.equal(payload.meaning, meaning);
+      assert.doesNotMatch(prompt, /private/);
+      if (meaning === 'unresolved call') assert.match(prompt, /uncertain|unknown|cannot tell/i);
+      if (meaning === 'express next') assert.match(prompt, /middleware/i);
+      if (meaning === 'array map') assert.match(prompt, /new array/i);
+      if (meaning === 'map constructor') assert.match(prompt, /key.value/i);
+      if (meaning === 'schema option' && word === 'timestamps')
+        assert.match(prompt, /createdAt.*updatedAt/);
+      if (meaning === 'mongoose populate') assert.match(prompt, /stored reference/);
+      else assert.doesNotMatch(prompt, /For Mongoose populate/);
+    });
+});
+
+suite('Conservative framework evidence', () => {
+  test('an Express NextFunction parameter can identify a standalone middleware', () => {
+    const source =
+      "import type {NextFunction as Done} from 'express'; function check(req: Request,res: Response,next: Done){next()}";
+    assert.equal(extract(source, 'next', {}, 'typescript')?.meaning, 'express next');
+  });
+  test('an unrelated package cannot impersonate a framework export', () => {
+    const source = "import Schema from 'mongoose.Schema';new Schema({}, {timestamps:true});";
+    assert.equal(extract(source, 'timestamps')?.meaning, 'property');
+  });
+  test('an inner parameter cannot change the factory used to construct an outer model', () => {
+    const source =
+      "import m from 'mongoose';const Book=m.model('B');function read(m){return Book.find().populate('owner')}";
+    assert.equal(extract(source, 'populate')?.meaning, 'mongoose populate');
+  });
+  test('a shadowed helper does not inherit mongoose from the use site', () => {
+    const source =
+      "const Book=m.model('B');function read(){const m=require('mongoose');return Book.find().populate('owner')}";
+    assert.equal(extract(source, 'populate')?.meaning, 'unresolved call');
+  });
+  test('defaults on function parameters shadow outer imports', () => {
+    const source =
+      "import {Schema} from 'mongoose';function wrap(Schema=Other){return new Schema({}, {timestamps:true})}";
+    assert.equal(extract(source, 'timestamps')?.meaning, 'property');
+  });
+  test('a property called timestamps in path options does not enable schema timestamps', () => {
+    const source = "import m from 'mongoose';new m.Schema({name:{type:String,timestamps:true}});";
+    assert.equal(extract(source, 'timestamps')?.meaning, 'property');
+  });
+});

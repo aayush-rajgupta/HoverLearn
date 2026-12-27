@@ -55,11 +55,10 @@ function exampleFor(value: unknown, source: CodeContext) {
       let after: string;
       if (value.kind === 'io' && 'input' in value && 'output' in value) {
         const trimOption =
-          source.role === 'object property' &&
+          source.meaning === 'schema option' &&
           source.symbol === 'trim' &&
-          /\btrim\s*:\s*true\b/.test(source.snippet) &&
-          source.evidence.some((line) => /(?:from mongoose$|require\(mongoose\)$)/.test(line));
-        if (trimOption) {
+          /\btrim\s*:\s*true\b/.test(source.snippet);
+        if (trimOption || source.meaning === 'string trim') {
           const input = stringValue(value.input);
           const output = stringValue(value.output);
           if (input === undefined || input.trim() !== output || unsafe.test(input)) return '';
@@ -138,6 +137,9 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
       '',
     )
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .split(/(?<=[.!?]) /)
+    .filter((sentence, i, all) => sentence !== all[i - 1])
+    .join(' ')
     .trim();
   if (
     !explanation ||

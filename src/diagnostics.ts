@@ -10,6 +10,9 @@ export interface ResponseInfo {
   source: 'cache' | 'live AI';
   fallback: boolean;
   latency: number;
+  contextMs: number;
+  aiMs?: number;
+  formatMs: number;
 }
 function label(name: string) {
   return /^[a-zA-Z0-9 ._()+/-]{1,80}$/.test(name) && !sensitive(name) ? name : '[redacted]';
@@ -57,6 +60,14 @@ export class Diagnostics {
       'Structured validation: ' + (!last ? 'not run' : last.fallback ? 'failed' : 'passed'),
       'Fallback rendering: ' + (!last ? 'not run' : last.fallback ? 'yes' : 'no'),
       'Last response latency: ' + (last ? Math.round(last.latency) + ' ms' : 'none'),
+      'Context extraction: ' + (last ? last.contextMs.toFixed(3) + ' ms' : 'none'),
+      'AI request: ' +
+        (last?.source === 'cache'
+          ? 'skipped'
+          : last?.aiMs === undefined
+            ? 'none'
+            : last.aiMs.toFixed(3) + ' ms'),
+      'Formatting: ' + (last ? last.formatMs.toFixed(3) + ' ms' : 'none'),
       'Recent errors: ' + (this.errors.join(' | ') || 'none'),
     ].join('\n');
   }

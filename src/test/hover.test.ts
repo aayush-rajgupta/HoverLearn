@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Diagnostics } from '../diagnostics';
+import { Diagnostics, ResponseInfo } from '../diagnostics';
 import { configuration, languages } from '../configuration';
 import type { AIProvider } from '../ai/provider';
 import { ExplanationService } from '../hover/explanationService';
@@ -177,7 +177,7 @@ suite('Native editor with simulated AI', () => {
         if (fallback) service.clear();
         const md = await service.explain(doc, range, false, token.token);
         assert.ok(md);
-        assert.match(md.value, /^`timestamps`\n\nMongoose · Schema option\n\n---/);
+        assert.match(md.value, /^`timestamps` · Mongoose · Schema option\n\n/);
         assert.match(md.value, /HoverLearn · Simulated/);
         assert.doesNotMatch(md.value, /private-data|command:bad|HoverLearn\*\* · AI/);
         const report = log.snapshot(simulated);
@@ -185,6 +185,9 @@ suite('Native editor with simulated AI', () => {
         assert.ok(report.includes('Fallback rendering: ' + (fallback ? 'yes' : 'no')));
         assert.ok(report.includes('Structured validation: ' + (fallback ? 'failed' : 'passed')));
         assert.match(report, /latency: \d+ ms/);
+        assert.match(report, /Context extraction: [\d.]+ ms/);
+        assert.match(report, /Formatting: [\d.]+ ms/);
+        assert.match(report, origin === 'cache' ? /AI request: skipped/ : /AI request: [\d.]+ ms/);
         assert.doesNotMatch(report, /private-data|createdAt|timestamps|command:bad/);
       }
       assert.equal(count, 3);
@@ -241,14 +244,48 @@ suite('Native editor with simulated AI', () => {
     assert.ok(rendered, 'Native hover did not receive the selected response');
     token.dispose();
   });
+  test('shared explanations report one model duration and skip generation on a hit', async () => {
+    const doc = await open('const answer = " a ".trim();');
+    const range = doc.getWordRangeAtPosition(new vscode.Position(0, 22))!;
+    const token = new vscode.CancellationTokenSource();
+    const results: ResponseInfo[] = [];
+    const service = new ExplanationService(
+      provider,
+      { ...configuration(), enabled: true, hoverDelay: 50, rateLimit: 1 },
+      { response: (r) => results.push(r) },
+    );
+    try {
+      const explain = () => service.explain(doc, range, false, token.token);
+      const responses = await Promise.all([explain(), explain()]);
+      assert.ok(responses.every((r) => r?.value.includes('**Example**')));
+      assert.equal((await explain())?.value, responses[0]?.value);
+      assert.equal(prompts.length, 1);
+      assert.deepEqual(
+        results.map((r) => r.source),
+        ['live AI', 'live AI', 'cache'],
+      );
+      const times = results.map((r) => r.aiMs);
+      assert.ok(times[0]! > 0);
+      assert.equal(times[1], times[0]);
+      assert.equal(times[2], undefined);
+    } finally {
+      service.dispose();
+      token.dispose();
+    }
+  });
   for (const delay of [0, 120, 250]) {
     test('measures native uncached and cached hover latency at ' + delay + ' ms', async () => {
       latency = 180;
-      const service = new ExplanationService(provider, {
-        ...configuration(),
-        enabled: true,
-        hoverDelay: delay,
-      });
+      const phases: ResponseInfo[] = [];
+      const service = new ExplanationService(
+        provider,
+        {
+          ...configuration(),
+          enabled: true,
+          hoverDelay: delay,
+        },
+        { response: (r) => phases.push(r) },
+      );
       registration.dispose();
       hover.dispose();
       hover = new HoverProvider(service, {
@@ -277,6 +314,7 @@ suite('Native editor with simulated AI', () => {
         JSON.stringify({
           delay,
           simulated: latency,
+          phases,
           misses,
           hits,
           handler: timings.map(Math.round),

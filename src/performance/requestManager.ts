@@ -4,7 +4,12 @@ import { ExplanationError, Model } from '../ai/provider';
 import type { Options } from '../configuration';
 import { LruCache } from './lruCache';
 
+interface Generation {
+  aiMs?: number;
+  validate?: (raw: string) => string;
+}
 interface Flight {
+  generation: Generation;
   source: vscode.CancellationTokenSource;
   consumers: number;
   task: Promise<string>;
@@ -63,6 +68,7 @@ export class RequestManager {
     prompt: string,
     wait: number,
     source: vscode.CancellationTokenSource,
+    generation: Generation,
   ) {
     try {
       await delay(wait, source.token);
@@ -72,7 +78,10 @@ export class RequestManager {
       if (now < this.retryAt || this.sent.length >= this.options.rateLimit)
         throw new ExplanationError('rate');
       this.sent.push(now);
-      const value = await bounded(model, prompt, source, this.options.requestTimeout);
+      const started = performance.now();
+      const raw = await bounded(model, prompt, source, this.options.requestTimeout);
+      generation.aiMs = performance.now() - started;
+      const value = generation.validate ? generation.validate(raw) : raw;
       if (source.token.isCancellationRequested) throw new vscode.CancellationError();
       if (!value.trim() || value.length > 2000) throw new ExplanationError('invalid');
       this.cache.set(key, value);
@@ -96,7 +105,10 @@ export class RequestManager {
     prompt: string,
     token: vscode.CancellationToken,
     wait: number,
-    onCacheHit?: () => void,
+    options?: {
+      validate?: (raw: string) => string;
+      onResult?: (source: 'cache' | 'live AI', aiMs?: number) => void;
+    },
   ) {
     if (token.isCancellationRequested) throw new vscode.CancellationError();
     const key = createHash('sha256')
@@ -104,37 +116,47 @@ export class RequestManager {
       .digest('hex');
     const hit = this.cache.get(key);
     if (hit !== undefined) {
-      onCacheHit?.();
+      options?.onResult?.('cache');
       return hit;
     }
     let flight = this.pending.get(key);
     if (!flight) {
       const source = new vscode.CancellationTokenSource();
-      flight = { source, consumers: 0, task: this.run(key, model, prompt, wait, source) };
+      const generation: Generation = { validate: options?.validate };
+      flight = {
+        source,
+        generation,
+        consumers: 0,
+        task: this.run(key, model, prompt, wait, source, generation),
+      };
       this.pending.set(key, flight);
     }
     const shared = flight;
     shared.consumers++;
-    return new Promise<string>((resolve, reject) => {
-      const subscription = token.onCancellationRequested(() => {
-        subscription.dispose();
-        if (--shared.consumers === 0 && this.pending.get(key) === shared) {
-          this.pending.delete(key);
-          shared.source.cancel();
-        }
-        reject(new vscode.CancellationError());
+    try {
+      return await new Promise<string>((resolve, reject) => {
+        const subscription = token.onCancellationRequested(() => {
+          subscription.dispose();
+          if (--shared.consumers === 0 && this.pending.get(key) === shared) {
+            this.pending.delete(key);
+            shared.source.cancel();
+          }
+          reject(new vscode.CancellationError());
+        });
+        shared.task.then(
+          (value) => {
+            subscription.dispose();
+            resolve(value);
+          },
+          (err) => {
+            subscription.dispose();
+            reject(err);
+          },
+        );
       });
-      shared.task.then(
-        (value) => {
-          subscription.dispose();
-          resolve(value);
-        },
-        (err) => {
-          subscription.dispose();
-          reject(err);
-        },
-      );
-    });
+    } finally {
+      options?.onResult?.('live AI', shared.generation.aiMs);
+    }
   }
   clear() {
     this.cache.clear();

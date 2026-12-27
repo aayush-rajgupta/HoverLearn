@@ -1,3 +1,4 @@
+import { framework, meaningFor, Origin } from './meaning';
 import { parse } from '@babel/parser';
 import type { Node } from '@babel/types';
 import { sensitive } from '../security/privacyGuard';
@@ -11,7 +12,7 @@ interface Token extends Span {
   type: string | { label: string; keyword?: string };
 }
 type Located = Node & Span;
-interface Binding {
+interface Binding extends Origin {
   name: string;
   text: string;
   start: number;
@@ -92,21 +93,73 @@ export function indexSource(source: string, language: string) {
   }
   const safe = masked.join('');
   const piece = (s: Span) => safe.slice(s.start, s.end).replace(/\s+/g, ' ').trim();
-  const bindings: Binding[] = [];
+  const bindings = new Map<string, Binding[]>();
+  function record(binding: Binding) {
+    const existing = bindings.get(binding.name);
+    if (existing) existing.push(binding);
+    else bindings.set(binding.name, [binding]);
+  }
+  // Resolve each alias at its declaration site, even when a use site shadows its dependencies.
+  function lookup(name: string, at: Span) {
+    let match: Binding | undefined;
+    for (const binding of bindings.get(name) ?? []) {
+      if (!contains(binding.scope, at) || contains(binding, at)) continue;
+      if (!match || contains(match.scope, binding.scope)) match = binding;
+    }
+    return match;
+  }
   const pending: [Located, Span][] = [[file.program as Located, { start: 0, end: source.length }]];
   while (pending.length) {
     const [node, scope] = pending.pop()!;
-    const add = (name: string, text: string) => {
-      if (text && !sensitive(text))
-        bindings.push({ name, text, start: node.start, end: node.end, scope });
+    const add = (name: string, text: string, origin: Origin = {}) => {
+      record({
+        name,
+        text: sensitive(text) ? '' : text,
+        start: node.start,
+        end: node.end,
+        scope,
+        ...origin,
+      });
     };
     if (
+      node.type === 'FunctionDeclaration' ||
+      node.type === 'FunctionExpression' ||
+      node.type === 'ArrowFunctionExpression' ||
+      node.type === 'ObjectMethod' ||
+      node.type === 'ClassMethod'
+    ) {
+      for (const param of node.params) {
+        const id = param.type === 'AssignmentPattern' ? param.left : param;
+        if (id.type === 'Identifier')
+          record({
+            name: id.name,
+            text: '',
+            annotation:
+              id.typeAnnotation?.type === 'TSTypeAnnotation'
+                ? id.typeAnnotation.typeAnnotation
+                : undefined,
+            start: id.start!,
+            end: id.end!,
+            scope: node,
+            parameterOf: node,
+          });
+      }
+    }
+    if (
       node.type === 'ImportDeclaration' &&
-      /^[\w@./-]{1,100}$/.test(node.source.value) &&
+      /^(?:node:)?[\w@./-]{1,100}$/.test(node.source.value) &&
       !node.source.value.startsWith('/')
     ) {
-      for (const spec of node.specifiers)
-        add(spec.local.name, 'import ' + piece(spec as Located) + ' from ' + node.source.value);
+      for (const spec of node.specifiers) {
+        const name =
+          spec.type === 'ImportSpecifier' && spec.imported.type === 'Identifier'
+            ? spec.imported.name
+            : 'default';
+        const imported = framework(node.source.value, name);
+        add(spec.local.name, 'import ' + piece(spec as Located) + ' from ' + node.source.value, {
+          imported,
+        });
+      }
     } else if (node.type === 'VariableDeclarator') {
       const value = node.init;
       const mod =
@@ -117,18 +170,34 @@ export function indexSource(source: string, language: string) {
           : undefined;
       if (
         mod?.type === 'StringLiteral' &&
-        /^[\w@./-]{1,100}$/.test(mod.value) &&
+        /^(?:node:)?[\w@./-]{1,100}$/.test(mod.value) &&
         !mod.value.startsWith('/')
       ) {
-        const names = piece(node.id as Located).match(/[\w$]+/g) ?? [];
-        for (const name of names)
-          add(name, piece(node.id as Located) + ' = require(' + mod.value + ')');
+        const text = piece(node.id as Located) + ' = require(' + mod.value + ')';
+        if (node.id.type === 'Identifier')
+          add(node.id.name, text, { imported: framework(mod.value) });
+        if (node.id.type === 'ObjectPattern')
+          for (const part of node.id.properties) {
+            if (
+              part.type === 'ObjectProperty' &&
+              !part.computed &&
+              part.key.type === 'Identifier' &&
+              part.value.type === 'Identifier'
+            )
+              add(part.value.name, text, { imported: framework(mod.value, part.key.name) });
+          }
       } else if (node.id.type === 'Identifier') {
         const header = piece({
           start: node.start,
           end: Math.min(node.start + 130, node.end),
         }).split('{')[0]!;
-        add(node.id.name, header);
+        add(node.id.name, header, {
+          value,
+          annotation:
+            node.id.typeAnnotation?.type === 'TSTypeAnnotation'
+              ? node.id.typeAnnotation.typeAnnotation
+              : undefined,
+        });
       }
     } else if (
       (node.type === 'FunctionDeclaration' ||
@@ -274,25 +343,28 @@ export function indexSource(source: string, language: string) {
     if (!snippet || sensitive(snippet) || sensitive(enclosing.join(' '))) return;
     const evidence: string[] = [];
     // Resolve the narrowest visible declaration before considering its dependencies.
-    const visible = new Map<string, Binding>();
-    for (const binding of bindings) {
-      if (!contains(binding.scope, target) || contains(binding, target)) continue;
-      const existing = visible.get(binding.name);
-      if (!existing || contains(existing.scope, binding.scope)) visible.set(binding.name, binding);
-    }
-    let names = new Set((snippet + ' ' + enclosing.join(' ')).match(/[\w$]+/g));
-    for (let depth = 0; depth < 2; depth++) {
-      const next = new Set<string>();
-      for (const binding of visible.values()) {
-        if (!names.has(binding.name) || contains(local, binding) || evidence.includes(binding.text))
-          continue;
-        if (evidence.length >= 5 || binding.text.length > 180) continue;
-        evidence.push(binding.text);
-        for (const name of binding.text.match(/[\w$]+/g) ?? []) next.add(name);
-      }
-      names = next;
-    }
-    const context = { language, symbol, role, enclosing, evidence, snippet };
+    const names = (text: string) => new Set(text.match(/[\w$]+/g));
+    const include = (name: string, at: Span, depth: number) => {
+      if (evidence.length >= 5) return;
+      const binding = lookup(name, at);
+      if (
+        !binding?.text ||
+        binding.text.length > 180 ||
+        contains(local, binding) ||
+        evidence.includes(binding.text)
+      )
+        return;
+      evidence.push(binding.text);
+      if (depth && !binding.imported)
+        for (const dependency of names(binding.text))
+          if (dependency !== name) include(dependency, binding, depth - 1);
+    };
+    for (const name of names(snippet + ' ' + enclosing.join(' '))) include(name, target, 1);
+    const meaning =
+      selection || optInText
+        ? undefined
+        : meaningFor(symbol, role, path, (name, node) => lookup(name, node as Located));
+    const context: CodeContext = { language, symbol, role, meaning, enclosing, evidence, snippet };
     while (JSON.stringify(context).length > limit && evidence.length) evidence.pop();
     while (JSON.stringify(context).length > limit && enclosing.length) enclosing.shift();
     const payload = JSON.stringify(context);
