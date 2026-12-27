@@ -53,7 +53,7 @@ suite('Native editor with simulated AI', () => {
                       library: 'mongoose',
                       context: 'Schema option',
                       explanation: 'Mongoose trims the assigned value.',
-                      example: '" Shivam " → "Shivam"',
+                      example: { kind: 'io', input: '" Shivam "', output: '"Shivam"' },
                     }
                   : {
                       context: 'String method',

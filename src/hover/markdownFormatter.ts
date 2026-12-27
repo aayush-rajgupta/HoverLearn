@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import type { CodeContext } from '../context/context';
 import type { Explanation } from '../ai/response';
 
-export const formatterVersion = 'structured-v2.2';
+export const formatterVersion = 'structured-v3';
 const titles: Record<string, string> = { mongoose: 'Mongoose', express: 'Express', react: 'React' };
 function heading(source: CodeContext, answer: Explanation) {
   const language = source.language.startsWith('typescript') ? 'TypeScript' : 'JavaScript';
@@ -61,10 +61,12 @@ export function formatExplanation(source: CodeContext, answer: Explanation, prov
     md.appendMarkdown('\n\n**Example**\n\n');
     md.appendCodeblock(
       answer.example,
-      source.language.startsWith('typescript') ? 'typescript' : 'javascript',
+      ['javascript', 'typescript', 'javascriptreact', 'typescriptreact'].includes(source.language)
+        ? source.language
+        : 'javascript',
     );
   }
-  md.appendMarkdown('\n\n*HoverLearn · ');
+  md.appendMarkdown('\n\n---\n\n*HoverLearn · ');
   md.appendText(provider);
   md.appendMarkdown('*');
   return md;

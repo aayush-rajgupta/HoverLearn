@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-27
+
+- Added optional input/output examples, before/after comparisons and short syntax-highlighted snippets.
+- Updated prompts to explain the practical effect and important nuances in context.
+- Preserved significant string whitespace and filtered incomplete, repetitive or oversized examples independently from the explanation.
+
 ## 0.2.2 — 2026-12-27
 
 - Added HoverLearn Diagnostics to identify running builds, profile installation mismatches and response handling.

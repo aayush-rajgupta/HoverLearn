@@ -9,7 +9,7 @@ export interface Explanation {
 }
 
 const unsafe =
-  /(?:[\p{Cc}\p{Cf}]|<\/?[a-z][^>]*>|(?:https?|command|javascript|data|file|vscode):|\]\s*\(|www\.)/iu;
+  /(?:[\p{Cc}\p{Cf}]|<\/?[a-z][^>]*>|(?:https?|command|javascript|file|vscode):|data:(?:text|image|application)\/|\]\s*\(|www\.)/iu;
 function unfence(text: string) {
   return text
     .trim()
@@ -17,24 +17,99 @@ function unfence(text: string) {
     .trim();
 }
 
-function exampleFor(value: unknown, source: string) {
+function fragment(value: unknown): string {
   if (typeof value !== 'string') return '';
-  const example = unfence(value)
+  return unfence(value)
     .replace(/^Example:\s*/i, '')
     .replace(/^`([^`\n]+)`$/, '$1')
-    .replace(/^`([^`]+)`\s*(?:→|->)\s*`([^`]+)`$/, '$1 → $2')
     .trim();
+}
+
+// Some models supply the JSON string value directly instead of a quoted code literal.
+function stringValue(value: unknown) {
+  if (typeof value !== 'string') return;
+  const literal = value.trim();
+  if (literal.startsWith('"')) {
+    try {
+      const parsed: unknown = JSON.parse(literal);
+      return typeof parsed === 'string' ? parsed : undefined;
+    } catch {
+      return;
+    }
+  }
+  if (/^'[^']*'$/.test(literal)) return literal.slice(1, -1);
+  return value;
+}
+
+// Normalize the optional example before caching without evaluating generated code.
+function exampleFor(value: unknown, source: CodeContext) {
+  let example = '';
+  let pair = false;
+  if (typeof value === 'string') {
+    // Some models still return the original single-string form.
+    example = fragment(value).replace(/^`([^`]+)`\s*(?:→|->)\s*`([^`]+)`$/, '$1 → $2');
+  } else if (value && typeof value === 'object' && 'kind' in value) {
+    if (value.kind === 'code' && 'code' in value) example = fragment(value.code);
+    else {
+      let before: string;
+      let after: string;
+      if (value.kind === 'io' && 'input' in value && 'output' in value) {
+        const trimOption =
+          source.role === 'object property' &&
+          source.symbol === 'trim' &&
+          /\btrim\s*:\s*true\b/.test(source.snippet) &&
+          source.evidence.some((line) => /(?:from mongoose$|require\(mongoose\)$)/.test(line));
+        if (trimOption) {
+          const input = stringValue(value.input);
+          const output = stringValue(value.output);
+          if (input === undefined || input.trim() !== output || unsafe.test(input)) return '';
+          before = JSON.stringify(input);
+          after = JSON.stringify(output);
+        } else {
+          before = fragment(value.input);
+          after = fragment(value.output);
+        }
+      } else if (value.kind === 'beforeAfter' && 'before' in value && 'after' in value) {
+        before = fragment(value.before);
+        after = fragment(value.after);
+      } else return '';
+      if (!before || !after || before === after) return '';
+      pair = true;
+      const io = value.kind === 'io';
+      const inline = before + ' → ' + after;
+      if (io && inline.length <= 54 && !inline.includes('\n')) example = inline;
+      else
+        example = [
+          io ? '// Input' : '// Before',
+          before,
+          io ? '// Output' : '// After',
+          after,
+        ].join('\n');
+    }
+  }
+  if (!example) return '';
   const lines = example.split(/\r?\n/);
   if (
-    lines.length > 3 ||
-    lines.some((line) => line.length > 54 || unsafe.test(line) || /```|~~~/.test(line))
+    lines.length > 7 ||
+    lines.some(
+      (line) =>
+        line.length > 54 ||
+        unsafe.test(line) ||
+        /```|~~~|^\s*(?:import\b|export\s+default\b)|\brequire\s*\(/.test(line),
+    )
   )
     return '';
   const normalize = (s: string) => s.replace(/[\s;]+/g, '');
   const code = normalize(example);
-  const snippet = normalize(source);
+  const snippet = normalize(source.snippet);
   if (!code || snippet.includes(code) || (snippet.length >= 10 && code.includes(snippet)))
     return '';
+  if (!pair && lines.every((line) => /^\s*(?:[\w$]+|\/\/.*)?\s*$/.test(line))) return '';
+  if (source.role === 'object property' && !pair && !/→|\/\/|->/.test(example)) {
+    // Re-declaring an option under another field name doesn't demonstrate its effect.
+    if (/\bnew\s+(?:\w+\.)?Schema\s*\(/.test(example) || code.includes(source.symbol + ':'))
+      return '';
+  }
   return lines.join('\n');
 }
 
@@ -89,6 +164,6 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
     library,
     context,
     explanation,
-    example: exampleFor('example' in data ? data.example : '', source.snippet),
+    example: exampleFor('example' in data ? data.example : null, source),
   };
 }

@@ -12,6 +12,10 @@ HoverLearn is a desktop VS Code extension with a Node extension host and a lazil
 6. Cache hits skip the dwell delay. Concurrent identical misses share one provider request. Each consumer can cancel independently. The final cancellation, a timeout, a reset or disposal cancels the shared token. The rolling rate limit counts new sends. Failed requests are never cached.
 7. `ai/copilot.ts` consumes the official model response stream. `hover/markdownFormatter.ts` builds an untrusted native MarkdownString with escaped prose, short inline spans and a language-tagged example. The symbol comes from the editor. Ordinary signatures stay with IntelliSense. Native providers cannot inspect each other’s final rendered output, so a supported schema option type may still appear twice. The standard hover interface returns a completed response. Other IntelliSense providers run independently.
 
+## Adaptive examples
+
+The provider-independent prompt requests a nullable example. The supported shapes are `io` (input and output), `beforeAfter` (two states), and `code` (a snippet). Short pairs fit on one line. Longer values receive separate labels. The parser also accepts legacy string examples. Invalid examples are discarded independently of the explanation. HoverLearn uses the document language for native code highlighting and never evaluates generated snippets. Examples normally use one to five lines, with a maximum of seven lines of 54 characters each. Validation covers structure and selected behavioral checks, not general semantic correctness.
+
 ## Provider boundary
 
 `AIProvider` exposes an identity, an explicit authorization action, a synchronous noninteractive model lookup, change notifications and disposal. `Model` exposes stable identity, a display name and cancellable generation. A provider must own discovery, consent, transport, its own settings and translation to `ExplanationError`. Provider changes invalidate the cache. The service never calls Copilot directly.

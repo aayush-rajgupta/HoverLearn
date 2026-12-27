@@ -24,7 +24,7 @@ export async function run() {
   const diagnostics = await vscode.commands.executeCommand<string>('hoverlearn.diagnostics');
   assert.ok(diagnostics.includes('Running version: ' + extension.packageJSON.version));
   assert.ok(diagnostics.includes('Installed extension path: ' + path));
-  assert.match(diagnostics, /Active formatter: structured-v2.2/);
+  assert.match(diagnostics, /Active formatter: structured-v3/);
   assert.match(diagnostics, /Last response source: none/);
   await vscode.commands.executeCommand('workbench.action.closePanel');
   const source = "import m from 'mongoose';const s=new m.Schema({email:{type:String,trim:true}});";
@@ -52,7 +52,7 @@ export async function run() {
     const answer = parseResponse(
       JSON.stringify({
         explanation: 'Removes whitespace on assignment.',
-        example: '" Shivam " → "Shivam"',
+        example: { kind: 'io', input: '" Shivam "', output: '"Shivam"' },
       }),
       context,
     );
@@ -86,6 +86,7 @@ export async function run() {
           .join(' ');
         assert.match(markdown, /Mongoose · Schema option/);
         assert.match(markdown, /```javascript/);
+        assert.ok(markdown.includes('" Shivam " → "Shivam"'));
         assert.match(markdown, /HoverLearn · Copilot/);
         console.log('VSIX_OK', name, 'native provider returned the packaged Mongoose hover');
       }

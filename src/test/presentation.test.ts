@@ -100,3 +100,91 @@ suite('Native hover presentation', () => {
     assert.doesNotMatch(md.value, /Example/);
   });
 });
+
+suite('Adaptive examples', () => {
+  const schema = extract(mongoose, 'trim')!;
+  const render = (example: unknown, source = schema) => {
+    const answer = parseResponse(
+      JSON.stringify({ explanation: 'Shows the effect here.', example }),
+      source,
+    );
+    return formatExplanation(source, answer, 'Copilot').value;
+  };
+  test('quotes and meaningful whitespace survive an input/output pair', () => {
+    const text = render({ kind: 'io', input: '"  A B  "', output: '"A B"' });
+    assert.ok(text.includes('```javascript\n"  A B  " → "A B"\n```'));
+  });
+  test('validates Mongoose trim output while preserving unquoted padding and internal spaces', () => {
+    assert.ok(
+      render({ kind: 'io', input: ' Shivam Rawat ', output: 'Shivam Rawat' }).includes(
+        '" Shivam Rawat " → "Shivam Rawat"',
+      ),
+    );
+    assert.doesNotMatch(render({ kind: 'io', input: ' A B ', output: 'AB' }), /Example/);
+  });
+  test('before and after shows a populated reference in the returned object', () => {
+    const query = extract(
+      "import mongoose from 'mongoose'; const Book=mongoose.model('Book'); Book.find().populate('author');",
+      'populate',
+    )!;
+    const text = render(
+      {
+        kind: 'beforeAfter',
+        before: 'book.author // "u1"',
+        after: 'book.author // { _id: "u1", name: "Mia" }',
+      },
+      query,
+    );
+    assert.ok(
+      text.includes(
+        '```javascript\n// Before\nbook.author // "u1"\n// After\nbook.author // { _id: "u1", name: "Mia" }\n```',
+      ),
+    );
+  });
+  test('longer pairs use separate lines without splitting values', () => {
+    const text = render({
+      kind: 'io',
+      input: '"   a longer string with spaces   "',
+      output: '"a longer string with spaces"',
+    });
+    assert.match(text, /\/\/ Input\n.*\n\/\/ Output\n/);
+  });
+  test('optional null or absent examples leave no empty example section', () => {
+    const keyword = extract('const items = [];', 'const')!;
+    for (const example of [null, undefined, '']) {
+      const text = render(example, keyword);
+      assert.doesNotMatch(text, /Example|```/);
+      assert.match(text, /Shows the effect here\.\n\n---\n\n\*HoverLearn · Copilot\*/);
+    }
+  });
+  test('the document owns the highlighting language for typed snippets', () => {
+    const ts = extract('const x: number = 1;', 'const', {}, 'typescript')!;
+    const code =
+      'const tags: string[] = [];\ntags.push("a"); // OK\n// tags = []; // Cannot reassign';
+    const text = render({ kind: 'code', language: 'python', code }, ts);
+    assert.ok(text.includes('```typescript\n' + code + '\n```'));
+    assert.doesNotMatch(text, /python/);
+  });
+  test('allows five lines and a bounded extension for longer examples', () => {
+    const js = extract('const data = {};', 'const')!;
+    for (const count of [5, 6, 7, 8]) {
+      const code = Array.from({ length: count }, (_, i) => 'items.push(' + i + ');').join('\n');
+      assert.equal(render({ kind: 'code', code }, js).includes('**Example**'), count <= 7);
+    }
+  });
+  test('bad optional fields, imports, schema echoes and unsafe payloads do not erase the explanation', () => {
+    for (const example of [
+      { kind: 'code', code: 'email: { type: String, trim: true }' },
+      { kind: 'code', code: 'import m from "mongoose";' },
+      { kind: 'beforeAfter', before: 'same', after: 'same' },
+      { kind: 'io', input: '"abc"' },
+      { kind: 'io', input: 'a', output: '[run](command:bad)' },
+      { kind: 'code', code: '```\n<img src=x>\n```' },
+      { kind: 'unknown', code: 'anything()' },
+    ]) {
+      const text = render(example);
+      assert.match(text, /Shows the effect/);
+      assert.doesNotMatch(text, /Example|command:|<img/);
+    }
+  });
+});
