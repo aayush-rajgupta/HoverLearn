@@ -2,16 +2,22 @@ import { basename } from 'node:path';
 
 export function allowedFile(path: string, scheme: string): boolean {
   if (!['file', 'untitled', 'vscode-remote'].includes(scheme)) return false;
-  const file = basename(path).toLowerCase();
+  const file = basename(path.replaceAll('\\', '/')).toLowerCase();
   return (
     !/(?:^|[._-])(?:env|credentials?|secrets?|passwords?|private[_-]?keys?|service[-_]?account|id_(?:rsa|ed25519|ecdsa)|npmrc|netrc|pem|pfx|p12|key|keystore)(?:[._-]|$)/i.test(
       file,
-    ) && !/(?:^|[/\\])\.(?:ssh|aws|gnupg|kube|azure|docker)(?:[/\\]|$)/i.test(path)
+    ) &&
+    !/(?:^|[/\\])\.(?:ssh|aws|gnupg|kube|azure|docker|git|npm|config[/\\]gcloud)(?:[/\\]|$)/i.test(
+      path,
+    )
   );
 }
 
 // Fail closed. This filter supplements literal masking and never logs a match.
 const patterns = [
+  /(?:pin|otp|passcode|cvv|ssn|verification[_-]?code|credit[_-]?card|phone(?:number)?)\b["']?\s*[:=]\s*[^\s,}]/i,
+  /\b\d{3}-\d{2}-\d{4}\b/,
+  /(?:\+?\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/,
   /[A-Za-z0-9_+/=-]{36,}/,
   /-----BEGIN [\w ]*PRIVATE KEY-----/i,
   /(?:password|passwd|passphrase|secret|api[-_]?key|auth(?:orization)?|access[-_]?token|token|private[-_]?key|client[-_]?secret)\b["']?\s*[:=]\s*[^\s,}]/i,

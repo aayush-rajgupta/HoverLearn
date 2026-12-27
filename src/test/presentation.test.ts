@@ -248,3 +248,35 @@ suite('Disabled schema transformations', () => {
     assert.equal(response.explanation, 'Leaves surrounding spaces alone.');
   });
 });
+
+suite('Release safeguards', () => {
+  test('invalid trim results cannot bypass validation via other example shapes', () => {
+    const ctx = extract(mongoose, 'trim')!;
+    for (const example of [
+      '" a b " → "ab"',
+      { kind: 'beforeAfter', before: '" a b "', after: '"ab"' },
+      { kind: 'code', code: '" a b ".trim() // "ab"' },
+    ])
+      assert.equal(
+        parseResponse(JSON.stringify({ explanation: 'Trims.', example }), ctx).example,
+        '',
+      );
+  });
+  test('map preserves array length and simple doubling results', () => {
+    const ctx = extract('const xs=[1,2]; xs.map(x => x * 2)', 'map')!;
+    for (const output of ['[2]', '[1,2]', '[2,4]']) {
+      const answer = parseResponse(
+        JSON.stringify({
+          explanation: 'Doubles.',
+          example: { kind: 'io', input: '[1,2]', output },
+        }),
+        ctx,
+      );
+      assert.equal(Boolean(answer.example), output === '[2,4]');
+    }
+  });
+  test('rejects sensitive model output', () =>
+    assert.throws(() =>
+      parseResponse('{"explanation":"Contact sample@example.org"}', extract(mongoose, 'trim')!),
+    ));
+});

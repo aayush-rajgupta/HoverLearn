@@ -325,3 +325,16 @@ suite('Framework boundary regressions', () => {
     assert.doesNotMatch(promptFor(ctx, 'concise'), /assignment setter/);
   });
 });
+
+suite('Private module paths', () => {
+  test('redacts imported and required private module names', () => {
+    for (const source of [
+      "import user from './private/ClientName'; user.run()",
+      "const user=require('@company/ClientName');user.run()",
+    ]) {
+      const context = extract(source, 'run')!;
+      assert.ok(context);
+      assert.doesNotMatch(JSON.stringify(context), /ClientName|private|company/);
+    }
+  });
+});

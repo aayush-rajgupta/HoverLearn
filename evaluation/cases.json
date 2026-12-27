@@ -468,5 +468,195 @@
     "expected": "Makes the path required for validation.",
     "example": "code",
     "avoid": "Rejecting zero just because it is falsy"
+  },
+  {
+    "group": "JavaScript",
+    "source": "const rows=[]; rows.map=render; rows.map(row => row.id);",
+    "target": "map",
+    "context": "unresolved call",
+    "expected": "Calls the replacement function.",
+    "avoid": "Assuming Array.map semantics",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "JavaScript",
+    "source": "const rows=[]; rows.map(x=>x*2); const draft =",
+    "target": "map",
+    "context": "array map",
+    "expected": "Maps each entry to twice its value.",
+    "avoid": "Dropping entries",
+    "example": "io",
+    "language": "javascript"
+  },
+  {
+    "group": "JavaScript",
+    "source": "const s=\"demo\"; const clean=s.trim();",
+    "target": "trim",
+    "context": "string trim",
+    "expected": "Returns a string with its edges trimmed.",
+    "avoid": "Modifying s",
+    "example": "io",
+    "language": "javascript"
+  },
+  {
+    "group": "JavaScript",
+    "source": "const cache = new Map(); cache.set(key, value);",
+    "target": "set",
+    "context": "call",
+    "expected": "Stores a value under a key and returns the map.",
+    "avoid": "Returning the value",
+    "example": "code",
+    "language": "javascript"
+  },
+  {
+    "group": "TypeScript",
+    "source": "const items: number[]=[]; const sizes=items.map(x=>x*2);",
+    "target": "map",
+    "context": "array map",
+    "expected": "Produces a separate array of doubled values.",
+    "avoid": "Mutating the input",
+    "example": "io",
+    "language": "typescript"
+  },
+  {
+    "group": "TypeScript",
+    "source": "type Ids<T> = keyof T;",
+    "target": "keyof",
+    "context": "keyword",
+    "expected": "Produces a union of the keys of T.",
+    "avoid": "Listing keys at runtime",
+    "example": "code",
+    "language": "typescript"
+  },
+  {
+    "group": "TypeScript",
+    "source": "type Config = { readonly port: number };",
+    "target": "readonly",
+    "context": "keyword",
+    "expected": "Restricts assignment to port through this type.",
+    "avoid": "Freezing objects at runtime",
+    "example": "omit",
+    "language": "typescript"
+  },
+  {
+    "group": "Node.js",
+    "source": "import {resolve} from 'node:path'; const file=resolve(root, relative);",
+    "target": "resolve",
+    "context": "call",
+    "expected": "Constructs an absolute path.",
+    "avoid": "Checking file existence",
+    "example": "io",
+    "language": "javascript"
+  },
+  {
+    "group": "Node.js",
+    "source": "import {readFile} from 'node:fs/promises'; async function load(file){return await readFile(file)}",
+    "target": "readFile",
+    "context": "call",
+    "expected": "Reads asynchronously and resolves to a buffer without an encoding.",
+    "avoid": "Returning a string by default",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "Node.js",
+    "source": "import {EventEmitter} from 'node:events';const bus=new EventEmitter();bus.emit(event, data);",
+    "target": "emit",
+    "context": "call",
+    "expected": "Invokes listeners synchronously.",
+    "avoid": "Waiting for async listeners",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "Express",
+    "source": "import express from 'express';const app=express();app.use((req,res,next)=>{if(!req.user)return next(new Error());});",
+    "target": "next",
+    "context": "express next",
+    "expected": "Passes an error to Express error handling.",
+    "avoid": "Continuing normal middleware",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "Express",
+    "source": "import express from 'express'; const app=express(); app.use((req,res,next)=>{for(const next of jobs){next()}});",
+    "target": "next",
+    "context": "unresolved call",
+    "expected": "Calls each job in the loop.",
+    "avoid": "Treating a loop binding as middleware",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "React",
+    "source": "import {useState} from 'react';function List(){const [open,setOpen]=useState(false);return null}",
+    "target": "useState",
+    "context": "call",
+    "expected": "Returns state and its setter for this component.",
+    "avoid": "Immediate mutation on setter call",
+    "example": "code",
+    "language": "javascriptreact"
+  },
+  {
+    "group": "React",
+    "source": "import {useEffect} from 'react'; function View(){useEffect(()=>subscribe(id),[id]);return null}",
+    "target": "useEffect",
+    "context": "call",
+    "expected": "Runs after commit and can return a cleanup function.",
+    "avoid": "Running during render",
+    "example": "omit",
+    "language": "javascriptreact"
+  },
+  {
+    "group": "Mongoose",
+    "source": "import {Schema} from 'mongoose'; for(const Schema of builders){new Schema({}, {timestamps:true})}",
+    "target": "timestamps",
+    "context": "property",
+    "expected": "The loop binding controls what this property means.",
+    "avoid": "Claiming automatic timestamps",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "Mongoose",
+    "source": "import {Schema} from 'mongoose';const factory=function Schema(){return new Schema({}, {timestamps:true})}",
+    "target": "timestamps",
+    "context": "property",
+    "expected": "The function name shadows the imported binding.",
+    "avoid": "Claiming Mongoose timestamps",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "Mongoose",
+    "source": "import {Schema} from 'mongoose'; for(const Schema of builders){} new Schema({}, {timestamps:true})",
+    "target": "timestamps",
+    "context": "schema option",
+    "expected": "Enables creation and update timestamps outside the loop.",
+    "avoid": "Using an expired loop variable",
+    "example": "beforeAfter",
+    "language": "javascript"
+  },
+  {
+    "group": "Mongoose",
+    "source": "import {Schema} from 'mongoose';new Schema({label:{type:String,trim:false}})",
+    "target": "trim",
+    "context": "schema option",
+    "expected": "String trimming is disabled.",
+    "avoid": "Showing automatically trimmed output",
+    "example": "omit",
+    "language": "javascript"
+  },
+  {
+    "group": "Mongoose",
+    "source": "import {Schema} from 'mongoose';new Schema({quantity:{type:Number,trim:true}})",
+    "target": "trim",
+    "context": "property",
+    "expected": "A number path lacks the string trim setter.",
+    "avoid": "Applying string trimming to numbers",
+    "example": "omit",
+    "language": "javascript"
   }
 ]

@@ -1,3 +1,4 @@
+import { sensitive } from '../security/privacyGuard';
 import type { CodeContext } from '../context/context';
 import { ExplanationError } from './provider';
 
@@ -42,9 +43,37 @@ function stringValue(value: unknown) {
   return value;
 }
 
+// Compare literal data only. Never run a callback or model-provided expression.
+function validMap(input: string, output: string, doubles: boolean) {
+  try {
+    const values: unknown = JSON.parse(input);
+    const results: unknown = JSON.parse(output);
+    if (!Array.isArray(values) || !Array.isArray(results) || values.length !== results.length)
+      return false;
+    return (
+      !doubles ||
+      values.every(
+        (n, i) => typeof n === 'number' && Number.isFinite(n * 2) && results[i] === n * 2,
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
 // Normalize the optional example before caching without evaluating generated code.
 function exampleFor(value: unknown, source: CodeContext) {
   if (source.trimEnabled === false) return '';
+  const trims = source.trimEnabled === true || source.meaning === 'string trim';
+  const maps = source.meaning === 'array map';
+  if (trims || maps) {
+    if (typeof value === 'string') {
+      const match = fragment(value).match(/^`?(.+?)`?\s*(?:→|->)\s*`?(.+?)`?$/);
+      if (!match) return '';
+      value = { kind: 'io', input: match[1]!.replace(/\.trim\(\)$/, ''), output: match[2] };
+    }
+    if (!value || typeof value !== 'object' || !('kind' in value) || value.kind !== 'io') return '';
+  }
   let example = '';
   let pair = false;
   if (typeof value === 'string') {
@@ -56,7 +85,7 @@ function exampleFor(value: unknown, source: CodeContext) {
       let before: string;
       let after: string;
       if (value.kind === 'io' && 'input' in value && 'output' in value) {
-        if (source.trimEnabled === true || source.meaning === 'string trim') {
+        if (trims) {
           const input = stringValue(value.input);
           const output = stringValue(value.output);
           if (input === undefined || input.trim() !== output || unsafe.test(input)) return '';
@@ -65,6 +94,7 @@ function exampleFor(value: unknown, source: CodeContext) {
         } else {
           before = fragment(value.input);
           after = fragment(value.output);
+          if (maps && !validMap(before, after, !!source.mapDoubles)) return '';
         }
       } else if (value.kind === 'beforeAfter' && 'before' in value && 'after' in value) {
         before = fragment(value.before);
@@ -84,7 +114,7 @@ function exampleFor(value: unknown, source: CodeContext) {
         ].join('\n');
     }
   }
-  if (!example) return '';
+  if (!example || sensitive(example)) return '';
   const lines = example.split(/\r?\n/);
   if (
     lines.length > 7 ||
@@ -143,6 +173,7 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
     !explanation ||
     explanation.length > 500 ||
     unsafe.test(explanation) ||
+    sensitive(explanation) ||
     /\S{65}/u.test(explanation)
   )
     throw new ExplanationError('invalid');
@@ -152,6 +183,7 @@ export function parseResponse(raw: string, source: CodeContext): Explanation {
       !value.trim() ||
       value.length > 300 ||
       unsafe.test(value) ||
+      sensitive(value) ||
       /\S{65}/u.test(value)
     )
       throw new ExplanationError('invalid');

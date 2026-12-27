@@ -12,9 +12,13 @@ parentPort?.on('message', (request: ParseRequest) => {
       extract = undefined;
       extract = indexSource(request.source, request.language);
     }
-    if (request.revision === revision) response.context = extract?.(request.target);
+    if (request.revision === revision)
+      response.context = extract?.(request.target, (problem) => {
+        response.problem = problem;
+      });
+    if (!response.context && !response.problem) response.problem = 'worker';
   } catch {
-    // Incomplete and invalid source is common while typing. Never expose parser diagnostics.
+    response.problem = 'worker';
   }
   parentPort?.postMessage(response);
 });

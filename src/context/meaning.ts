@@ -41,6 +41,7 @@ export function meaningFor(
   role: string,
   path: Node[],
   lookup: (name: string, at: Node) => Origin | undefined,
+  prototypes: ReadonlySet<string>,
 ) {
   // Follow only short, recognized receiver chains. Stop on cycles and unknown factories.
   function origin(node: Node, depth = 0): string | undefined {
@@ -124,8 +125,8 @@ export function meaningFor(
   const receiver = parent && member(parent);
   if (receiver) {
     const owner = origin(receiver.owner);
-    if (symbol === 'trim' && owner === 'string') return 'string trim';
-    if (symbol === 'map' && owner === 'array') return 'array map';
+    if (symbol === 'trim' && owner === 'string' && !prototypes.has('String')) return 'string trim';
+    if (symbol === 'map' && owner === 'array' && !prototypes.has('Array')) return 'array map';
     if (symbol === 'populate' && (owner === 'model' || owner === 'query'))
       return 'mongoose populate';
   }

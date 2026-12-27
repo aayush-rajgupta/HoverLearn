@@ -19,8 +19,8 @@ const cases: Case[] = JSON.parse(
 );
 
 suite('Evaluation fixtures (no live model)', () => {
-  test('at least 40 distinct examples with a manual grading rubric across all six groups', () => {
-    assert.ok(new Set(cases.map((c) => c.source)).size >= 40);
+  test('at least 66 distinct examples with a manual grading rubric across all six groups', () => {
+    assert.ok(new Set(cases.map((c) => c.source)).size >= 66);
     assert.deepEqual(
       new Set(cases.map((c) => c.group)),
       new Set(['JavaScript', 'TypeScript', 'Node.js', 'Express', 'React', 'Mongoose']),
@@ -46,4 +46,30 @@ suite('Evaluation fixtures (no live model)', () => {
         assert.match(ctx.evidence.join(' '), /from react/);
     }),
   );
+});
+
+suite('Review metrics', () => {
+  test('reports partial coverage and rejects duplicate reviews', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const grade = { id: 1, context: 1, correctness: 1, clarity: 1, example: 0, ms: 120 };
+    const score = (second: number) =>
+      JSON.parse(
+        execFileSync(process.execPath, [join(__dirname, '../../evaluation/score.mjs'), '-'], {
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+          input: JSON.stringify([grade, { ...grade, id: second, ms: 80, example: 1 }]),
+          stdio: ['pipe', 'pipe', 'pipe'],
+        }).toString(),
+      );
+    assert.deepEqual(score(2), {
+      reviewed: 2,
+      total: cases.length,
+      passed: 1,
+      context: 2,
+      correctness: 2,
+      clarity: 2,
+      example: 1,
+      medianMs: 100,
+    });
+    assert.throws(() => score(1));
+  });
 });
