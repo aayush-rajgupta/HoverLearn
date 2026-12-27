@@ -9,9 +9,10 @@ import {
 } from '@vscode/test-electron';
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const local = '/Applications/Visual Studio Code.app/Contents/MacOS/Code';
+const version = process.env.VSCODE_TEST_VERSION;
 const executable =
   process.env.VSCODE_EXECUTABLE_PATH ||
-  (existsSync(local) ? local : await downloadAndUnzipVSCode());
+  (!version && existsSync(local) ? local : await downloadAndUnzipVSCode(version || 'stable'));
 const cli = resolveCliPathFromVSCodeExecutablePath(executable);
 const temp = mkdtempSync(join(tmpdir(), 'hoverlearn-vsix-'));
 const extensions = join(temp, 'extensions');

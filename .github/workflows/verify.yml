@@ -1,0 +1,54 @@
+name: Verify HoverLearn
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # Private hosted minutes can incur charges. Opt in only after reviewing billing.
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false || vars.HOVERLEARN_CI == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        vscode: [stable]
+        include:
+          - os: ubuntu-latest
+            vscode: '1.110.0'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      VSCODE_TEST_VERSION: ${{ matrix.vscode }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npm audit --omit=dev
+      - run: npm audit --audit-level=high
+      - run: node scripts/benchmark-worker.mjs
+      - name: Extension host tests
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then xvfb-run -a npm test; else npm test; fi
+      - name: Build twice and validate VSIX
+        run: |
+          npm run package
+          npm run package -- --out repeat.vsix
+          python3 scripts/verify-vsix.py hoverlearn-*.vsix repeat.vsix
+      - name: Install and exercise the packaged extension in isolation
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then xvfb-run -a npm run test:vsix; else npm run test:vsix; fi
