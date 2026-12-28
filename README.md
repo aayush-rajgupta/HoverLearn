@@ -1,25 +1,31 @@
 # HoverLearn
 
-**[1.3.0 public preview](docs/preview-1.3.0.md)** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+**[1.3.0 public preview](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0)** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
-Understand unfamiliar JavaScript and TypeScript with GitHub Copilot through the VS Code Language Model API. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
+HoverLearn explains code where you read it in VS Code. **The 1.3.0 preview supports JavaScript and TypeScript only, including JSX and TSX.** Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
 
 ![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
 
 This native VS Code hover uses synthetic code and a simulated answer. The demo label identifies the test model.
 
-**New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [pick a first contribution](docs/community-issues.md).
+**New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [pick a first contribution](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
+
+## Where we’re going
+
+Our goal is to help you learn code in any programming language, even when you have no parser or language server installed. [RFC 0001](docs/rfcs/0001-universal-context.md) proposes starting with a selection you can review before sharing, then adding context from VS Code and optional parsers when available. Babel would keep providing deeper JavaScript and TypeScript explanations.
+
+This is proposed work. [Browse the milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) or [find a task ready to start](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22). The [roadmap](ROADMAP.md) explains the priorities and dependencies.
 
 ## Installation
 
 You need desktop VS Code 1.110 or newer and GitHub Copilot access through VS Code. HoverLearn uses the VS Code Language Model API. No separate API key is required.
 
-**Already have a trusted 1.3.0 VSIX?** Skip to [Get started](#get-started). A VSIX is the installer file for a VS Code extension.
+**[Download hoverlearn-1.3.0.vsix](https://github.com/shixamrawat/HoverLearn/releases/download/v1.3.0/hoverlearn-1.3.0.vsix)** and skip to [Get started](#get-started). A VSIX is the installer file for a VS Code extension. The [release notes](https://github.com/shixamrawat/HoverLearn/releases/tag/v1.3.0) include the SHA-256 checksum.
 
-**Building from source?** Install Git and Node.js 24 with npm. Open a terminal in the folder where you keep projects. Run these commands one at a time.
+**Building the exact preview from source?** Install Git and Node.js 24 with npm. Open a terminal in the folder where you keep projects. Run these commands one at a time.
 
 ```sh
-git clone https://github.com/shixamrawat/HoverLearn.git
+git clone --branch v1.3.0 https://github.com/shixamrawat/HoverLearn.git
 cd HoverLearn
 npm ci
 npm run package
@@ -231,7 +237,7 @@ See [Architecture and testing](ARCHITECTURE.md), [Privacy](PRIVACY.md) and the [
 
 ## Contribute
 
-Try a [starter task](CONTRIBUTING.md#starter-tasks), read the [code of conduct](CODE_OF_CONDUCT.md) or [report a vulnerability privately](SECURITY.md).
+For development, fork the repository and branch from `main`. The installation commands above check out the release tag. Try a [starter task](CONTRIBUTING.md#starter-tasks), read the [code of conduct](CODE_OF_CONDUCT.md) or [report a vulnerability privately](SECURITY.md).
 
 ## Credits and license
 
