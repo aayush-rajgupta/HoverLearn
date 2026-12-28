@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import * as assert from 'node:assert/strict';
-import { CopilotProvider, CopilotAccess } from '../ai/copilot';
+import { CopilotProvider, CopilotAccess, copilotAccess } from '../ai/copilot';
 
 suite('Copilot adapter with simulated VS Code models', () => {
   let provider: CopilotProvider;
@@ -206,5 +206,45 @@ suite('Copilot adapter with simulated VS Code models', () => {
     const model = await provider.authorize(token.token);
     await assert.rejects(model!.generate('x'.repeat(500), token.token), /tokens/);
     assert.equal(calls, 1);
+  });
+});
+
+suite('Copilot-only activation', () => {
+  test('ignores legacy preferences and restricts discovery to Copilot', async () => {
+    const state = new Map<string, unknown>([
+      ['copilot.rememberedModel', 'previous'],
+      ['provider.active', { kind: 'custom' }],
+    ]);
+    const selectors: vscode.LanguageModelChatSelector[] = [];
+    const context = {
+      globalState: {
+        get: (key: string) => state.get(key),
+        update: async (key: string, value: unknown) => {
+          state.set(key, value);
+        },
+      },
+    } as unknown as vscode.ExtensionContext;
+    const access = copilotAccess(context, async (selector) => {
+      selectors.push(selector!);
+      return [];
+    });
+    const provider = new CopilotProvider(access);
+    try {
+      await provider.restore();
+      assert.deepEqual(selectors, []);
+      await access.discover();
+      await access.discover('demo');
+      assert.deepEqual(selectors, [
+        { vendor: 'copilot', id: undefined },
+        { vendor: 'copilot', id: 'demo' },
+      ]);
+      await access.save('demo');
+      assert.equal(access.saved(), 'demo');
+      await provider.forget();
+      assert.equal(access.saved(), undefined);
+      assert.equal(state.get('copilot.rememberedModel'), 'previous');
+    } finally {
+      provider.dispose();
+    }
   });
 });

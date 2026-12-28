@@ -95,8 +95,8 @@ export class WalkthroughPanel {
       return;
     const { doc, range, service, answer, version } = snapshot;
     const action = message.action;
-    if (action === 'selectModel' || action === 'selectProvider' || action === 'usage') {
-      if (action !== 'usage') this.cancel();
+    if (action === 'selectModel') {
+      this.cancel();
       await vscode.commands.executeCommand('hoverlearn.' + action);
       return;
     }

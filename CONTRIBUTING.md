@@ -11,7 +11,8 @@ Use Conventional Commits and follow [the project instructions](AGENTS.md). Inclu
 For a first pull request, fork the repository, clone your fork and create a topic branch from main. Open the root folder in VS Code. Read the [request path](ARCHITECTURE.md) before editing. Run the checks above and include a short reproduction with your results. For package changes also run `npm run package` and `npm run test:vsix`.
 
 - **Good first issue · Shadowed names** — Add a synthetic context case under `src/test` where a local callback named next shadows Express middleware. Assert both classifications.
-- **Good first issue · Usage guide** — Add a worked example to PROVIDERS.md showing a cache hit and an unpriced request. Check the arithmetic against `src/test/usage.test.ts`.
+- **Good first issue · Model preference** — Add a troubleshooting example for a stale preferred model ID. Show how to clear the setting and reconnect using synthetic names.
+
 - **Good first issue · Keyboard navigation** — Document a keyboard-only walkthrough in RELEASE-CHECKS.md. Include focus order, retry and high-contrast checks with synthetic data.
 
 ## Before opening a pull request

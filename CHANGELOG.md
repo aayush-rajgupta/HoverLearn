@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.2.0 — Public beta candidate
+## 1.3.0 — Copilot-only preview
+
+- Use GitHub Copilot through the VS Code Language Model API for all explanations. Authorize again after upgrading.
+- Keep native hovers, inline examples, selection walkthroughs, depth presets and Copilot model selection.
+- Remove external connections, credential management, usage history, cost estimates and daily or monthly caps. The rolling request limit remains.
+- Leave private preview data untouched. See the [upgrade instructions](README.md#upgrade-and-rollback).
+
+## 1.2.0 — Historical private preview
 
 - Walkthroughs accept numbered step lists and multiline text from more models. Missing optional sections stay hidden.
 - Change providers or models from a walkthrough. Check plan charges before connecting.

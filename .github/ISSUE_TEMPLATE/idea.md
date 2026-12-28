@@ -4,7 +4,7 @@ about: Suggest a more useful explanation or interaction
 title: '[Idea] '
 ---
 
-For security concerns follow SECURITY.md. Remove personal details and private endpoints.
+For security concerns follow SECURITY.md. Remove personal details.
 
 What code were you trying to understand? Use a short synthetic example.
 

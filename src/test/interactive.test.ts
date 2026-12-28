@@ -137,7 +137,7 @@ suite('Interactive explanations', () => {
     assert.equal(isRetryable(new ContextFailure('sensitive')), false);
     assert.equal(isRetryable(new ExplanationError('network')), true);
   });
-  test('walkthrough panel is reused, cached and closed on provider switch', async () => {
+  test('walkthrough panel is reused, cached and closed on model change', async () => {
     const editor = await open(block);
     const panels = () =>
       vscode.window.tabGroups.all

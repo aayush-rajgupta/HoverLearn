@@ -1,30 +1,24 @@
-# First public release audit
+# HoverLearn 1.3.0 release audit
 
-**Decision — hold the 1.2.0 preview.** The review covered the private main branch at c84f07f and the preparation changes. No visibility change, publication or history rewrite is part of this review.
+**Private preview. Hold publication.** This review covers the Copilot-only changes based on 5cea1c8. No live Copilot authorization, Marketplace upload or visibility change was performed.
 
-## Blocking defect
+## Active code and package
 
-In [ProviderHub](../src/ai/providers.ts), `replace` saves the next preference and invalidates the current session before deleting the old secret. A deletion error prevents `select` from attaching the new connection. The error handler retains the new secret because its preference is already active.
-
-Reproduced against compiled code using an in-memory preference store and simulated SecretStorage. Select an Ollama connection named first, make delete reject, select second and catch the error. Both entries remain, current() returns undefined and a new hub restoring from the same stores selects second. No model ran. With a hosted connection and automatic hovers enabled, the destination after restart could surprise the user.
-
-Before release, distinguish a committed switch with failed cleanup from a failed switch. Surface the actual destination, prevent unexpected automatic sends, retain a way to retry cleanup and test rejection during switch and forget across restarts. The existing passing suite does not cover this outcome.
+- [Activation](../src/extension.ts) constructs the Copilot adapter directly. [Model discovery](../src/ai/copilot.ts) requests only the Copilot vendor. The single generation site calls VS Code’s LanguageModelChat.sendRequest for the user-initiated probe and explanations. The prompt size check can call countTokens. It does not accumulate usage.
+- Removed the HTTP client, provider hub, custom setup, credential handling, provider picker, usage dashboard and daily and monthly caps. The 1.2.0 failed-secret-deletion switch bug has no active path. Do not treat the archived implementation as fixed.
+- Reviewed runtime imports and request sites. The VSIX verifier checks the exact payload against source, checks the Copilot call site and rejects common direct network and credential APIs. This static check supplements code review. It cannot inspect GitHub’s own processing.
+- A separate remembered-model key prevents startup from resuming an older preview’s connection. Existing automatic-hover settings persist. Old credentials and usage records may remain in the previous profile. Follow the [upgrade instructions](../README.md#upgrade-and-rollback).
+- The only direct production dependency is the Babel parser. npm audit returned zero production findings and seven moderate development findings. Review upstream fixes before release.
 
 ## History and privacy
 
-- Remote HEAD and main pointed to the same commit. No other advertised refs. Checked 22 commits, 286 unique blobs, historical paths, commit messages and identities. Git fsck reported no unreachable objects.
-- A local heuristic scan checked credential prefixes, assignments, private key markers, authenticated URLs, high-entropy strings, email addresses, phone-like numbers, addresses and home paths. Reviewed matches included synthetic tests, dependency metadata, loopback addresses and attribution. No credible live credential found. This cannot rule out disguised or unrecognized secrets.
-- Reviewed all six PNG revisions including the older walkthrough, icon and theme variants. Screenshots use demo code. Icon EXIF records dimensions. No visible private project details identified.
-- **Owner decision required.** Historical author and committer fields expose a personal email and name. The repository also identifies the author, publisher and GitHub account. Confirm acceptance before opening access. Changing future Git settings cannot remove earlier metadata.
-- Scope excludes private service logs, local VS Code profiles, installed dependencies as source files and unpublished objects on other machines. Repeat scanning after further changes.
+Reviewed all 23 pre-change commits and the candidate edits with a local pattern and entropy scan covering Git blobs, historical filenames, identity metadata and commit messages. Checked credential prefixes and assignments, private keys, authenticated URLs, email addresses, phone-like numbers and home paths. Matches included synthetic fixtures, dependency metadata, loopback addresses and project attribution. Reviewed historical screenshots and the three new panel renders. No credible live credential was identified. Heuristics cannot rule out every secret.
 
-## Other gates
+**Visibility risk.** History exposes the author's personal email, name and account. The multi-provider implementation remains in earlier commits and a backup branch. GitHub branches share repository visibility. Preserve a separate private archive and obtain an explicit decision on history exposure before public distribution. The local Git bundle is outside the tracked tree.
 
-- Production npm audit returned no findings. Seven moderate development findings remain in the test and packaging dependency trees. Recheck before release.
-- GitHub's private reporting status returned HTTP 404. Confirm an accessible confidential intake route before inviting public reports.
-- Local request counters can miss concurrent updates. Costs are partial. Model accuracy, compatibility and actual billing remain unverified. See [provider caveats](../PROVIDERS.md).
-- Follow the [platform matrix](../RELEASE-CHECKS.md#platform-matrix) and [publication checklist](../RELEASE.md#publication-gates). Windows, Linux, live credentials, screen readers and Marketplace rendering require separate verification.
+## Verification on macOS
 
-## Local verification
-
-On macOS, 235 simulated tests passed on each of VS Code 1.110.0 and 1.151.1. Both temporary installations passed panel, selection and native hover checks in the packaged test suite. Two builds matched SHA-256 `1bf8f79b6246f3e8b88f831e2542c273b2b32793ed52312f5a57515183b3b8cb`. The verifier checked 42 archive entries including the Babel parser, parser license and project MIT license. These results apply to this preview only.
+- Strict TypeScript, lint, formatting, worker benchmark and 221 simulated tests passed on desktop VS Code 1.151.1 and 1.110.0. Two native Show Hover checks initially failed on 1.110.0 and passed on rerun without code changes. Root cause remains unconfirmed. Check real pointer and keyboard behavior before release.
+- Temporary installations passed on both versions, including command presence and removal, native hover content in three themes, the interactive panel and text walkthrough.
+- Repeated packages and a clean npm ci checkout with matching permissions produced 37 entries and SHA-256 `0e7db7db8a0451844cf26aa57c6907791c7d44ad9167ebe7dad7a9dc466ddf1b`. Verified the runtime, manifest, parser, parser license and MIT license. An initial checkout with a stricter umask changed ZIP mode metadata only. Use matching permissions when comparing hashes.
+- Windows, Linux, live Copilot quality and permissions, real screen readers, publisher ownership and confidential reporting remain unverified. See [publication gates](../RELEASE.md#publication-gates).

@@ -21,13 +21,10 @@ function label(name: string) {
 }
 
 const messages: Record<Problem, string> = {
-  authorization:
-    'Run HoverLearn: Select AI Provider to configure access or Authorize AI Provider to reconnect.',
-  unavailable: 'No matching model is available. Check the endpoint, account access and model ID.',
-  limit: 'Local usage limit reached. Open HoverLearn: AI Usage to review your limits.',
-  quota: 'Model access is blocked or a usage limit was reached. Check your provider or try later.',
-  network:
-    'The provider could not complete the request. Check connectivity and the server address, then try again.',
+  authorization: 'Run HoverLearn: Authorize GitHub Copilot to connect.',
+  unavailable: 'No matching model is available. Check Copilot access and model ID.',
+  quota: 'Model access is blocked or a usage limit was reached. Check Copilot or try later.',
+  network: 'Copilot could not complete the request. Check connectivity and try again.',
   timeout: 'The model took too long to respond.',
   rate: 'Requests are temporarily paused. Try again later.',
   invalid:

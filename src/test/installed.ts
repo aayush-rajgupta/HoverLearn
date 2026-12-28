@@ -26,15 +26,17 @@ export async function run() {
     extension.packageJSON.version,
     createRequire(__filename)('../../package.json').version,
   );
-  for (const name of [
-    'setup',
-    'selectProvider',
-    'testProvider',
-    'usage',
-    'resetUsage',
-    'selectModel',
-  ])
-    assert.ok(commands.includes('hoverlearn.' + name));
+  for (const name of ['setup', 'selectProvider', 'testProvider', 'usage', 'resetUsage'])
+    assert.ok(!commands.includes('hoverlearn.' + name));
+  assert.ok(commands.includes('hoverlearn.selectModel'));
+  assert.equal(
+    extension.packageJSON.contributes.configuration.properties['hoverlearn.dailyRequestLimit'],
+    undefined,
+  );
+  assert.match(
+    await vscode.commands.executeCommand<string>('hoverlearn.diagnostics'),
+    /Provider: Copilot/,
+  );
   const binding = extension.packageJSON.contributes.keybindings[0];
   assert.equal(binding.mac, 'ctrl+.');
   assert.equal(binding.key, 'ctrl+k shift+h');

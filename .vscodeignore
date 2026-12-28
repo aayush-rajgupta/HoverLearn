@@ -6,8 +6,14 @@
 !PRIVACY.md
 !ARCHITECTURE.md
 !resources/icon.png
-!out/*.js
-!out/ai/*.js
+!out/commands.js
+!out/configuration.js
+!out/diagnostics.js
+!out/extension.js
+!out/ai/copilot.js
+!out/ai/prompt.js
+!out/ai/provider.js
+!out/ai/response.js
 !out/context/*.js
 !out/hover/*.js
 !out/performance/*.js
@@ -15,7 +21,6 @@
 !node_modules/@babel/parser/package.json
 !node_modules/@babel/parser/LICENSE
 !node_modules/@babel/parser/lib/index.js
-!PROVIDERS.md
 !THIRD-PARTY-NOTICES.md
 !resources/hover.png
 !resources/walkthrough.png

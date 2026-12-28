@@ -1,4 +1,3 @@
-import type { Usage } from '../usage';
 import * as vscode from 'vscode';
 import { AIProvider, ExplanationError, Model } from './provider';
 
@@ -15,11 +14,14 @@ export interface CopilotAccess {
   preference(): string;
   pick?(models: readonly Chat[], token: vscode.CancellationToken): Thenable<Chat | undefined>;
 }
-export function copilotAccess(context: vscode.ExtensionContext): CopilotAccess {
+export function copilotAccess(
+  context: Pick<vscode.ExtensionContext, 'globalState' | 'languageModelAccessInformation'>,
+  select = vscode.lm.selectChatModels,
+): CopilotAccess {
   return {
-    saved: () => context.globalState.get<string>('copilot.rememberedModel'),
-    save: (id) => context.globalState.update('copilot.rememberedModel', id),
-    discover: (id) => vscode.lm.selectChatModels({ vendor: 'copilot', id }),
+    saved: () => context.globalState.get<string>('copilotOnly.rememberedModel'),
+    save: (id) => context.globalState.update('copilotOnly.rememberedModel', id),
+    discover: (id) => select({ vendor: 'copilot', id }),
     pick: async (models, token) => {
       const choice = await vscode.window.showQuickPick(
         models.map((chat) => ({ label: chat.name, description: chat.id, chat })),
@@ -58,12 +60,7 @@ function translate(error: unknown): never {
   throw new ExplanationError('network');
 }
 
-async function complete(
-  chat: Chat,
-  prompt: string,
-  token: vscode.CancellationToken,
-  usage?: Usage,
-) {
+async function complete(chat: Chat, prompt: string, token: vscode.CancellationToken) {
   const message = vscode.LanguageModelChatMessage.User(prompt);
   if (
     Buffer.byteLength(prompt) + 128 > chat.maxInputTokens &&
@@ -71,7 +68,7 @@ async function complete(
   )
     throw new ExplanationError('tokens');
   if (token.isCancellationRequested) throw new vscode.CancellationError();
-  const finish = usage?.begin('copilot', chat.name, prompt);
+
   const response = await chat.sendRequest(
     [message],
     { justification: 'Explain a code fragment in a HoverLearn editor hover.' },
@@ -83,7 +80,7 @@ async function complete(
     output += part;
     if (output.length > 2000) throw new ExplanationError('invalid');
   }
-  finish?.(output);
+
   if (!output.trim()) throw new ExplanationError('invalid');
   return output.trim();
 }
@@ -97,10 +94,7 @@ export class CopilotProvider implements AIProvider {
   private generation = 0;
   private interactive = false;
   private persistent = false;
-  constructor(
-    private readonly access: CopilotAccess,
-    private readonly usage?: Usage,
-  ) {}
+  constructor(private readonly access: CopilotAccess) {}
   // Reacquire the exact model only after explicit opt-in. Never send a startup probe.
   async restore() {
     if (this.interactive || this.chat) return;
@@ -159,11 +153,10 @@ export class CopilotProvider implements AIProvider {
     return {
       id: JSON.stringify([chat.id, chat.version]),
       name: chat.name,
-      cached: () => this.usage?.cache('copilot', chat.name),
       generate: async (prompt, token) => {
         if (this.chat !== chat || !this.current()) throw new ExplanationError('authorization');
         try {
-          return await complete(chat, prompt, token, this.usage);
+          return await complete(chat, prompt, token);
         } catch (err) {
           if (
             err instanceof vscode.LanguageModelError &&
@@ -233,7 +226,6 @@ export class CopilotProvider implements AIProvider {
         chat,
         'Respond with OK to confirm access for HoverLearn. No code is attached.',
         token,
-        this.usage,
       );
       if (token.isCancellationRequested || generation !== this.generation) return;
       if (this.access.granted(chat) !== true) throw new ExplanationError('authorization');

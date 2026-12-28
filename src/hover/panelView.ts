@@ -248,7 +248,7 @@ window.addEventListener('message', ({ data }) => {
   button.textContent = data.busy ? 'Cancel' : 'Retry';
   button.title = data.busy
     ? 'Cancel the current request'
-    : 'Request a fresh answer from the selected provider';
+    : 'Request a fresh answer from Copilot';
 });
 `;
 
@@ -304,8 +304,8 @@ export function renderPanel(
  <meta name="viewport" content="width=device-width,initial-scale=1"><title>HoverLearn</title><style nonce="${nonce}">${style}</style></head>
  <body data-id="${escape(id)}"><header><h1>Walkthrough</h1><nav aria-label="Explanation controls">
  <select aria-label="Explanation depth" title="Change visible sections without a new request"><option value="0">Overview</option><option value="1">Guided</option><option value="2">Detailed</option></select>
- <button data-action="copyAnswer">Copy answer</button><button id="retry" title="Request a fresh answer from the selected provider" data-action="retry">Retry</button></nav></header>
- <nav class="tools" aria-label="AI settings"><button data-action="selectProvider">Provider · ${escape(provider)}</button><button data-action="selectModel">Model · ${escape(model || 'Choose')}</button><button data-action="usage">Usage</button></nav>
+ <button data-action="copyAnswer">Copy answer</button><button id="retry" title="Request a fresh answer from Copilot" data-action="retry">Retry</button></nav></header>
+ <nav class="tools" aria-label="AI settings"><button data-action="selectModel">Copilot model · ${escape(model || 'Choose')}</button></nav>
  <div role="status"  aria-live="polite"></div><p class="overview">${prose(answer.explanation)}</p>
  ${section('Selected code', '<div class="row"><small>' + escape(language.replace('typescript', 'TypeScript').replace('javascript', 'JavaScript').replace('react', ' React')) + ' · ' + label + '</small><button data-action="copyCode">Copy code</button></div><pre tabindex="0" aria-label="Selected code, ' + label + '">' + selected + '</pre>')}
  ${section('Execution flow', flow)}

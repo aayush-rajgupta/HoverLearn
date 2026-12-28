@@ -1,6 +1,6 @@
 # Architecture and verification
 
-HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, fifteen commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
+HoverLearn is a desktop VS Code extension with a Node extension host and a lazily created worker. The extension manifest declares supported languages, ten commands and user-level settings. A local webview presents longer answers. There is no HoverLearn backend or separate conversation.
 
 ## Request path
 
@@ -8,8 +8,8 @@ HoverLearn is a desktop VS Code extension with a Node extension host and a lazil
 2. `hover/hoverProvider.ts` identifies a word under the pointer. A short explicit selection reuses the same service and briefly makes its result available to the native Show Hover action for that editor, document version and selection.
 3. `hover/explanationService.ts` checks trust, document scheme, file eligibility, language, model access and cancellation. Edits or closure cancel outstanding work. A generation counter prevents late results after cache clears.
 4. `context/contextExtractor.ts` sends a bounded snapshot to a local worker on document change. `context/extract.ts` uses Babel syntax nodes and tokens to classify the target, mask literal values, identify enclosing calls or properties and gather scoped evidence. After a syntax error the parser can retry a complete prefix or mask an isolated unfinished declaration. It never parses an arbitrary selection outside its lexical boundaries. Explicit failures carry fixed remediation messages. The index covers one document. It does not resolve types across files.
-5. `ai/prompt.ts` requests structured JSON. `ai/response.ts` validates prose before caching, checks library names against import evidence, and drops unsafe, oversized or copied examples. `performance/requestManager.ts` uses a digest of provider ID, model identity (Copilot version or random connection ID), the full prompt including mode, and the original selection for explicit requests. Prompt, detail, language and contextual changes therefore change the key.
-6. Cache hits skip the dwell delay. Concurrent identical misses share one provider request. Each consumer can cancel independently. The final cancellation, a timeout, a reset or disposal cancels the shared token. Each provider has a rolling allowance with one reserved selection slot and independent cooldowns. Failed requests are never cached.
+5. `ai/prompt.ts` requests structured JSON. `ai/response.ts` validates prose before caching, checks library names against import evidence, and drops unsafe, oversized or copied examples. `performance/requestManager.ts` uses a digest of provider ID, model identity (Copilot ID and version), the full prompt including mode, and the original selection for explicit requests. Prompt, detail, language and contextual changes therefore change the key.
+6. Cache hits skip the dwell delay. Concurrent identical misses share one provider request. Each consumer can cancel independently. The final cancellation, a timeout, a reset or disposal cancels the shared token. Copilot requests share a rolling allowance in the window with one reserved selection slot and a cooldown. Failed requests are never cached.
 7. `ai/copilot.ts` consumes the official model response stream. `hover/markdownFormatter.ts` builds an untrusted native MarkdownString with escaped prose, short inline spans and a language-tagged example. The symbol comes from the editor. Ordinary signatures stay with IntelliSense. Native providers cannot inspect each other’s final rendered output, so a supported schema option type may still appear twice. The standard hover interface returns a completed response. Other IntelliSense providers run independently.
 
 ## Interactive requests
@@ -20,7 +20,7 @@ The parser preserves selection line breaks and uses normal hover evidence for si
 
 The service returns a validated walkthrough object for long selections. The default `WalkthroughPanel` reuses one editor beside the source. A local tokenizer colors bounded code, and ordered sentences form a connected sequence only for multi-step flows. Depth presets change disclosure state locally. The alternative [virtual document](https://code.visualstudio.com/api/extension-guides/virtual-documents) uses the same plain-text formatter as Copy answer. Native short answers keep the three-second selection handoff.
 
-The panel denies resource access by default and permits only nonce-bound local styles and script. All variable text is escaped. A per-render ID ties copy, retry and cancel messages to a host-owned snapshot. Retry checks the document version, skips the cached answer and keeps the usual validation, deduplication, cancellation and provider limits. Switching providers disposes the panel.
+The panel denies resource access by default and permits only nonce-bound local styles and script. All variable text is escaped. A per-render ID ties copy, retry and cancel messages to a host-owned snapshot. Retry checks the document version, skips the cached answer and keeps the usual validation, deduplication, cancellation and provider limits. Changing Copilot models disposes the panel.
 
 ## Local evidence and presentation
 
@@ -38,7 +38,7 @@ The provider-independent prompt requests a nullable example. The supported shape
 
 Copilot stores an exact model ID in extension global state only after an explicit confirmation request succeeds and the user chooses to remember it. Activation and model availability events can restore that model without a generation request. Unknown permission blocks restoration. Denial clears the saved model. VS Code remains responsible for authorizing each request.
 
-The provider hub restores one explicit choice. HTTP connections use SecretStorage and an opaque random slot. HTTP transports bound response bytes, abort on timeout or cancellation, and reject redirects. Model text passes the same validation as Copilot. The validator also checks trim results, map cardinality and simple numeric doubling. See [provider setup](PROVIDERS.md).
+Only `ai/copilot.ts` connects to a model. It requests `vendor: 'copilot'` through `vscode.lm.selectChatModels` and consumes `LanguageModelChat.sendRequest`. VS Code owns authentication. The saved choice uses a separate state key to prevent automatic restoration of an earlier preview’s model. The token count check only guards prompt size. It records no usage.
 
 ## Definition lookup experiment
 
@@ -72,8 +72,6 @@ The affected window ran a named profile whose extension registry and Installed v
 
 The answer cache is in-memory and is discarded on reload. The saved Copilot model ID contains no answers. Version 0.2.1 rejected malformed model responses without rendering them. It had no legacy UI fallback. Version 0.2.2 sends failed validation through the same formatter with a fixed safe message and never caches malformed content. Diagnostics records the last completed response in the running host, including cache hits and validation failures, without storing source or generated text.
 
-## Beta integration points
+## Walkthrough controls
 
-The response parser normalizes overview and step aliases, string lists and multiline text before validation. The panel omits absent optional sections. Panel controls dispatch allowlisted host commands. Credentials stay in the host.
-
-HTTP and Copilot adapters reserve local usage in `src/usage.ts` at dispatch. The completion callback reconciles estimates once. A reset invalidates pending callbacks. RequestManager reports cache hits separately. The dashboard reads local aggregates without making model calls.
+The panel dispatches copy, cancel, retry and Copilot model selection actions. Depth changes stay in the webview. The response parser normalizes overview and step aliases, string lists and multiline text before validation. Missing optional sections stay hidden.

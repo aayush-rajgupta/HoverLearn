@@ -1,20 +1,17 @@
 import { ExplanationError } from './ai/provider';
 import * as vscode from 'vscode';
-import type { ProviderHub } from './ai/providers';
-import {
-  switchModel,
-  configureExternal,
-  pickProvider,
-  progress,
-  setupError,
-  testConnection,
-} from './ai/setup';
-import { names, Kind } from './ai/http';
+import type { CopilotProvider } from './ai/copilot';
 import { Diagnostics, describe, isRetryable } from './diagnostics';
 import type { HoverProvider } from './hover/hoverProvider';
 
+const progress = <T>(title: string, action: (token: vscode.CancellationToken) => Promise<T>) =>
+  vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title, cancellable: true },
+    (_, token) => action(token),
+  );
+
 export function registerCommands(
-  provider: ProviderHub,
+  provider: CopilotProvider,
   getHover: () => HoverProvider,
   log: Diagnostics,
 ) {
@@ -30,7 +27,7 @@ export function registerCommands(
       {
         modal: true,
         detail:
-          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. Switching removes any saved non-Copilot connection. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
+          'Explanations send the target, filtered nearby code, relevant imports and declarations to the model. Sensitive data detection is imperfect. Remember saves only the model ID for trusted windows in this profile after a short code-free request. VS Code controls consent. The probe and explanations can use quota or incur charges. Automatic hovers are ' +
           (getHover().service.options.enabled ? 'ON.' : 'off.'),
       },
       'Authorize & Remember',
@@ -42,14 +39,9 @@ export function registerCommands(
     );
   }
   let configuring = false;
-  async function configure(pick: boolean) {
-    const id = pick ? await pickProvider() : (provider.id as Kind | 'copilot');
-    if (!id) return;
+  async function configure() {
     try {
-      const model =
-        id === 'copilot'
-          ? await authorizeCopilot()
-          : await configureExternal(provider, id, getHover().service.options.enabled);
+      const model = await authorizeCopilot();
       if (model) {
         if (!getHover().service.options.enabled) {
           const answer = await vscode.window.showInformationMessage(
@@ -66,9 +58,7 @@ export function registerCommands(
     } catch (error) {
       if (error instanceof vscode.CancellationError) return;
       log.report(error);
-      void vscode.window.showWarningMessage(
-        setupError(id === 'copilot' ? 'Copilot' : names[id], error),
-      );
+      void vscode.window.showWarningMessage('HoverLearn · Copilot · ' + describe(error));
     }
   }
   async function exclusive(action: () => Promise<void>) {
@@ -80,42 +70,29 @@ export function registerCommands(
       configuring = false;
     }
   }
-  const authorize = () => exclusive(() => configure(false));
-  const selectProvider = () => exclusive(() => configure(true));
+  const authorize = () => exclusive(configure);
   const handlers: Record<string, () => unknown> = {
     authorize,
-    selectProvider,
+
     selectModel: () =>
       exclusive(async () => {
         try {
-          if (provider.id === 'copilot') await authorizeCopilot(true);
-          else await switchModel(provider, getHover().service.options.enabled);
+          await authorizeCopilot(true);
         } catch (error) {
           if (!(error instanceof vscode.CancellationError)) log.report(error, true);
-        }
-      }),
-    setup: selectProvider,
-    testProvider: () =>
-      exclusive(async () => {
-        try {
-          await testConnection(provider);
-        } catch (error) {
-          if (error instanceof vscode.CancellationError) return;
-          log.report(error);
-          void vscode.window.showWarningMessage(setupError(provider.name, error));
         }
       }),
     diagnostics: () => log.show(provider),
     forgetAuthorization: () =>
       exclusive(async () => {
-        await provider.forget?.();
+        await provider.forget();
         vscode.window.setStatusBarMessage(
           'HoverLearn disconnected. Saved model cleared. VS Code permissions are unchanged.',
           4000,
         );
       }),
     enable: async () => {
-      if (!provider.current()) return selectProvider();
+      if (!provider.current()) return authorize();
       await update(true);
     },
     disable: async () => {

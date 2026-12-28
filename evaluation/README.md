@@ -8,7 +8,7 @@ Run `npm test`. The fixture suite checks extraction, prompt data, the serialized
 
 ## Optional live review
 
-1. In a trusted scratch window, deliberately authorize the chosen provider. Use synthetic fixtures only. Live calls count against provider usage. Keep the default rate limit and pace the review accordingly.
+1. In a trusted scratch window, deliberately authorize GitHub Copilot. Use synthetic fixtures only. Live calls count against Copilot quota. Keep the default rate limit and pace the review accordingly.
 2. Set concise detail and open one fixture at a time in the indicated language. Use JavaScript React for `javascriptreact`. Copy only `source` into the editor. Do not run it. Hover the target once. Check Diagnostics for a fresh response before scoring.
 3. Record the build, model, case number and one point for each criterion below. Record unavailable responses separately. Score fallback responses as failures. Compare runs using the same cases and report coverage alongside scores.
 

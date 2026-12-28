@@ -1,6 +1,7 @@
 """Check a locally built VSIX without extracting or executing archive contents."""
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import sys
 from xml.etree import ElementTree
@@ -15,7 +16,7 @@ def require(condition, message):
 manifest = json.loads(Path("package.json").read_text(encoding="utf8"))
 package = Path(sys.argv[1] if len(sys.argv) > 1 else f"{manifest['name']}-{manifest['version']}.vsix")
 files = {
-    "ARCHITECTURE.md", "PRIVACY.md", "PROVIDERS.md", "THIRD-PARTY-NOTICES.md",
+    "ARCHITECTURE.md", "PRIVACY.md", "THIRD-PARTY-NOTICES.md",
     "resources/icon.png", "resources/hover.png", "resources/walkthrough.png",
     "node_modules/@babel/parser/LICENSE", "node_modules/@babel/parser/package.json",
     "node_modules/@babel/parser/lib/index.js",
@@ -35,6 +36,12 @@ with ZipFile(package) as archive:
     require(archive.testzip() is None, "VSIX CRC mismatch")
     for path in files:
         require(archive.read("extension/" + path) == Path(path).read_bytes(), f"Mismatch for {path}")
+    # Guard the Copilot-only package against accidental transport or auth reintroduction.
+    runtime = b"\n".join(archive.read(name) for name in actual if name.startswith("extension/out/"))
+    forbidden = rb"""\b(?:fetch|XMLHttpRequest|WebSocket|SecretStorage|authentication|showInputBox)\b|\.secrets\b|require\(["'](?:node:)?(?:https?|net|tls|undici|axios)["']"""
+    require(not re.search(forbidden, runtime), "Unexpected network or credential API in runtime")
+    require(runtime.count(b".sendRequest(") == 1 and b"vendor: 'copilot'" in runtime,
+            "Review the Copilot request boundary")
     require(archive.read("extension/LICENSE.txt") == Path("LICENSE").read_bytes(), "License mismatch")
     require(json.loads(archive.read("extension/package.json")) == manifest, "Manifest mismatch")
     identity = ElementTree.fromstring(archive.read("extension.vsixmanifest")).find(".//{*}Identity")

@@ -1,20 +1,17 @@
 # HoverLearn roadmap
 
-The baseline is the 1.2.0 preview. Priorities below are proposals. Follow the [release checklist](RELEASE.md#publication-gates) for approval status.
+The first public candidate focuses on JavaScript and TypeScript learning through GitHub Copilot in VS Code. These ideas are future work. No delivery dates are promised.
 
-## Before public release
+## Near term
 
-- Exercise storage failures during provider changes. Verify that the active model, saved preference and messages agree after a failed switch and restart.
-- Complete the desktop, accessibility and user-initiated provider checks. Confirm a working private reporting channel and review Git author metadata with the owner.
+- **Walkthrough accessibility** — Check screen-reader announcements, focus after retry and navigation at 200% zoom. Keep depth changes local.
+- **Explanation quality** — Compare simulated fixtures with manually approved Copilot answers. Expand coverage of shadowed names and ambiguous method calls.
 
-## Next improvements
+## Future exploration
 
-| Area               | Available today                                                                    | Proposed verification target                                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Token tracking     | Local per-model totals separate reported and estimated counts.                     | Reconcile simultaneous windows. Two concurrent attempts should both survive reload, with no prompts stored.                   |
-| Cost estimates     | Five exact model rates and reported OpenRouter costs. Other calls can be unpriced. | Show rate source and review date in AI Usage. Test mixed priced and unpriced totals.                                          |
-| Multiple providers | Copilot, four hosted HTTP services, Ollama and custom compatible servers.          | Filter model lists by chat capability when available. Test unsupported models and preserve the previous selection on failure. |
-| Local models       | Ollama discovery and loopback HTTP endpoints.                                      | Show where the extension host runs during setup. Test remote hosts and distinguish a missing model from a slow first load.    |
-| Interface          | Native hovers, walkthrough panel and text view.                                    | Test focus after retry, announce errors with a screen reader and verify controls at 200% zoom in high contrast.               |
+- **Multiple providers** — Require explicit destination confirmation. Test failed changes, cleanup and restart before considering another service. Never fall back silently.
+- **Local models** — Show where the extension host runs and verify offline operation, remote workspaces and model unloading.
+- **Token tracking** — Distinguish counts reported by a model from estimates. Account for cancellations, retries and simultaneous windows without storing source.
+- **Cost estimates** — Show dated pricing sources and mark unknown charges clearly. Avoid inferring Copilot billing from unrelated API prices.
 
-See [starter tasks](CONTRIBUTING.md#starter-tasks) for smaller contributions.
+Start with a [small contribution](CONTRIBUTING.md#starter-tasks).

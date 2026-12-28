@@ -102,7 +102,7 @@ suite('Beta walkthrough compatibility', () => {
     const html = renderPanel('id', src, 1, 'javascript', result, 'Demo');
     assert.doesNotMatch(html, /Syntax and concepts|Data and side effects/);
     assert.match(html, /selectModel/);
-    assert.match(html, /selectProvider/);
+    assert.doesNotMatch(html, /selectProvider|data-action="usage"/);
   });
   test('keeps unsafe and truncated content out', () => {
     for (const raw of [

@@ -2,7 +2,7 @@
 
 ## When code leaves the editor
 
-Automatic explanations start disabled. **Get Started** lets you choose a provider. HoverLearn has no central proxy. HTTP model discovery sends the key, if required, directly to the confirmed server. Copilot authorization and optional connection tests send a short prompt without source. Hosted requests may incur charges or be processed by downstream providers. See [provider choices and policies](PROVIDERS.md). Loopback means the machine running the extension host, which may be remote.
+Automatic explanations start disabled. HoverLearn uses only GitHub Copilot models exposed by VS Code. VS Code handles sign-in and access. **Authorize GitHub Copilot** and **Select Copilot Model** can send a code-free confirmation prompt. Requests can consume quota or incur charges.
 
 Once connected, **Explain Selection** explicitly requests an explanation of the selected code or the word at the cursor when nothing is selected. Choosing **Enable** also permits eligible hovers to send requests automatically in trusted workspaces. The automatic setting applies across projects. A hover provider can be invoked by VS Code or another extension for a visible document. The API does not reliably identify a physical mouse gesture. Use selection-only mode if you need direct control over each request.
 
@@ -12,7 +12,7 @@ Once connected, **Explain Selection** explicitly requests an explanation of the 
 - The model receives instructions, the language, symbol and syntactic role, a small code fragment or filtered selection, enclosing constructs, and relevant declaration or import evidence. A short label can describe the inferred use, such as an array method or schema option. Import evidence masks private module specifiers and retains selected framework and Node names. The default serialized context budget is 2,000 UTF-16 code units.
 - HoverLearn does not attach files, repository contents, document URIs or absolute editor paths. A short expression can represent much of a tiny file. Explicit selections may cover all the code you selected.
 - Comments and literal values are masked in normal snippets. Opting into hovers inside comments or strings allows a short text fragment around that target. Number literals are masked. Identifiers, structure, opted-in text, inferred behavior and library names can still disclose sensitive information.
-- When selected, GitHub Copilot processes the request through the VS Code Language Model API. Account policies, model availability, charges, retention and handling are governed by your provider and organization. Review [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) and organizational policy before use.
+- GitHub Copilot processes the request through the VS Code Language Model API. Account policies, model availability, charges, retention and handling are governed by GitHub and your organization. Review [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) and organizational policy before use.
 
 ## Safeguards and limitations
 
@@ -30,10 +30,6 @@ The interactive panel shows your **original selection** locally, including value
 
 Answers live in a per-window memory cache with hashed keys. Entries expire on lookup or eviction. One local parser worker retains the most recent document index until replaced, cleared, or idle for 60 seconds. **Clear Explanation Cache** cancels work and clears these resources. **Disable** turns off automatic hover requests. For Copilot, **Authorize & Remember** saves only the model ID in local extension global state for this profile. Restoration checks availability and model permission without sending a prompt. VS Code enforces consent on actual requests and may prompt again if access changes. **This Window Only** clears the saved model on successful connection. **Forget Authorization** disconnects the current window and removes the saved choice for future windows. To revoke access across sessions, use VS Code's language model permissions. User settings persist.
 
-For HTTP providers, VS Code SecretStorage holds the connection including the model, server and optional key. Profile state holds a provider identifier and a random reference. Switching replaces the previous HTTP connection. **Forget Authorization** removes the current saved connection. It does not revoke the key at its issuer or erase a prior Copilot permission. Reload other windows after changing providers. Never put credentials in URLs or model names.
+Upgrades leave old preview credentials, preferences and usage records untouched. This release never reads those connections or usage records. Use the previous build to forget its connection before upgrading and revoke unused keys at their issuer. A fresh Copilot authorization is required after upgrading from 1.2.0.
 
-Report problems privately to the maintainer without sending proprietary code or credentials. For unsafe Copilot output, contact [GitHub Copilot partners](mailto:copilot-partners@github.com) with a minimal sanitized reproduction.
-
-## Local usage
-
-The extension writes daily totals by provider and model to VS Code global state in this profile. Records contain counters, token totals, estimated costs and a known model ID or a short hash for other IDs. A session can display the active model name. Usage records exclude prompts, source, replies, paths, endpoints and credentials. Dates use the local calendar. Writes prune rows aged 90 days or more. **Reset AI Usage** clears history and restarts local limits after confirmation. This does not erase provider records.
+Report problems using [the private reporting guide](SECURITY.md).

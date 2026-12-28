@@ -1,42 +1,12 @@
-# HoverLearn 1.2.0 submission draft
+# HoverLearn 1.3.0 preview
 
-## 1.2.0 — Public beta candidate
-
-- Walkthroughs accept numbered step lists and multiline text from more models. Missing optional sections stay hidden.
-- Change providers or models from a walkthrough. Check plan charges before connecting.
-- Inspect daily and monthly AI usage, set local request caps and reset history.
-
-Beta feedback is especially useful for model response differences and keyboard navigation. Use synthetic examples. Pricing coverage is limited and simultaneous windows can undercount usage.
-
-## Marketplace listing
-
-**HoverLearn** · `shivamrawat.hoverlearn` · MIT · VS Code desktop 1.110+
-
-Learn what code means in context with concise AI explanations alongside IntelliSense.
-
-Hover over an unfamiliar method or select a whole function. Read a brief example in the editor or follow the execution flow in an interactive walkthrough. Choose a local Ollama model or connect your preferred service. Start with selection-only mode to control when code is sent.
-
-Categories are Education, Programming Languages and AI. Keywords, icon, platform shortcuts and settings come from package.json. Use the native editor screenshots in resources with their simulated-response captions.
-
-## Release notes
-
-This first public release candidate adds provider choice, saved connections and connection tests. It gives explicit explanations priority, handles more unfinished documents, recognizes shadowed imports and overridden methods, and adds path exclusions. Numeric masking can hide details such as thresholds. Check AI explanations against the code. Existing automatic hover settings carry over. See [changes](CHANGELOG.md), [setup](PROVIDERS.md) and [rollback](README.md#upgrade-and-rollback).
-
-## Announcement draft
-
-What does `trim` do in a Mongoose schema? How does that differ from calling `trim()` on a string? HoverLearn explains code where you're reading it in VS Code. Select a function for a walkthrough, or enable short explanations alongside IntelliSense. Choose your model, review what gets sent, and try it on a small JavaScript or TypeScript example.
+This candidate uses GitHub Copilot through the VS Code Language Model API. See the [audit](docs/release-audit.md), [verification instructions](RELEASE-CHECKS.md) and [upgrade notes](README.md#upgrade-and-rollback). No publication is automated.
 
 ## Publication gates
 
-Read the [first public release audit](docs/release-audit.md) before sign-off.
-
-- [ ] Resolve the provider switch cleanup failure and verify restart behavior with simulated storage errors.
-
-- [ ] Pass [all checks](RELEASE-CHECKS.md) on stable desktop hosts and the minimum version. Confirm release hash and signed-in profile activation.
-- [ ] Run the [live evaluation](evaluation/README.md) with approved synthetic inputs. Check each advertised provider, cancellation, restart, revocation and provider switching. Verify keyboard dispatch and screen-reader output on actual desktops.
-- [ ] Verify control of the Marketplace publisher `shivamrawat`. The GitHub owner uses a different spelling. Confirm the extension ID is available and review applicable Marketplace and provider terms.
-- [ ] Provide publicly readable privacy, support, license, private vulnerability reporting and screenshot URLs. Verify the rendered Marketplace preview. Private GitHub links may fail for other readers.
-- [ ] Review personal Git metadata and updated vulnerability scans before any separate visibility decision. Obtain owner approval for publication, repository visibility changes and any paid usage independently.
-- [ ] Submit only the exact reviewed VSIX after approval. Keep the previous VSIX and verify rollback in a disposable profile.
-
-No publication is automated.
+- [ ] Confirm the owner accepts historical Git identity exposure. Decide how to keep private development history and backup refs separate from a public release.
+- [ ] Confirm private vulnerability reporting and publicly readable support, privacy, license and screenshot links.
+- [ ] Verify the final commit on Windows, Linux and macOS, including the minimum supported editor. Test native shortcuts, screen readers, clipboard, themes and rollback.
+- [ ] With explicit user authorization, verify Copilot consent, cancellation, revocation, model selection, restart and [answer quality](evaluation/README.md) using synthetic code.
+- [ ] Obtain owner approval before changing repository visibility.
+- [ ] For a separate Marketplace submission, verify ownership of publisher `shivamrawat`, ID availability, applicable terms and the rendered listing. Obtain separate approval for the exact reviewed VSIX.
