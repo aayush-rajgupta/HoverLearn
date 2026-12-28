@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import * as vscode from 'vscode';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { extract } from './context.test';
@@ -190,6 +191,23 @@ suite('Interactive explanations', () => {
     assert.match(result.document.getText(), /3 → 6/);
     assert.equal(editor.document.getText(), block);
     assert.equal(calls.length, 1);
+  });
+  test('walkthrough content is found when the module is loaded twice', async () => {
+    const load = createRequire(__filename);
+    const resolved = load.resolve('../hover/walkthrough');
+    const original = load.cache[resolved];
+    delete load.cache[resolved];
+    try {
+      const fresh = load('../hover/walkthrough') as typeof import('../hover/walkthrough');
+      await fresh.showWalkthrough('Shared guide', token.token);
+      const view = vscode.window.visibleTextEditors.find(
+        (e) => e.document.uri.scheme === 'hoverlearn' && e.document.getText() === 'Shared guide',
+      );
+      assert.ok(view);
+    } finally {
+      if (original) load.cache[resolved] = original;
+      else delete load.cache[resolved];
+    }
   });
   test('cursor fallback and explicit requests use a separate cache from automatic hovers', async () => {
     const editor = await open('const n = "a".trim();');
