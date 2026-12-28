@@ -16,6 +16,12 @@ Copilot access is required. Requests send filtered context and can consume quota
 
 Earlier private builds offered other providers. This preview requires fresh Copilot authorization. It leaves old connection data untouched. Review the [upgrade steps](../README.md#upgrade-and-rollback) first. Local models and usage or cost tracking are [future work](../ROADMAP.md).
 
+## Preview testing
+
+The maintainer verified both a walkthrough and a short explanation with real GitHub Copilot on macOS. This smoke test covers the two interaction modes. Explanation quality varies by model and code sample.
+
+Two native Show Hover tests failed intermittently on VS Code 1.110.0. Both passed on subsequent runs. The cause is still unknown. Windows, Linux and screen-reader testing remain open. The [audit](release-audit.md) covers these gaps and the development dependency findings.
+
 ## Feedback wanted
 
-We especially welcome Windows and Linux results, keyboard and screen-reader feedback, and synthetic examples of misleading explanations. Include the extension version, editor version and steps. Leave out private source and raw logs. See [contributing](../CONTRIBUTING.md) and [security reporting](../SECURITY.md).
+We especially welcome Windows and Linux results, keyboard and screen-reader feedback, and synthetic examples of misleading explanations. Include the extension version, editor version and steps. Leave out private source and raw logs. Choose a [beginner-friendly task](community-issues.md). See [contributing](../CONTRIBUTING.md) and [security reporting](../SECURITY.md).

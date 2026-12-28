@@ -1,12 +1,14 @@
 # HoverLearn
 
-**1.3.0 preview** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+**[1.3.0 public preview](docs/preview-1.3.0.md)** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
 Understand unfamiliar JavaScript and TypeScript with GitHub Copilot through the VS Code Language Model API. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
 
 ![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
 
 This native VS Code hover uses synthetic code and a simulated answer. The demo label identifies the test model.
+
+**New to HoverLearn?** [Install the preview](#installation), [try a short function](#try-it) or [pick a first contribution](docs/community-issues.md).
 
 ## Installation
 
@@ -28,8 +30,8 @@ Look for `hoverlearn-1.3.0.vsix` in the HoverLearn folder. If the build fails, c
 ## Get started
 
 1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.3.0.vsix`.
-2. Reload the window if prompted. Sign in to GitHub Copilot in the same VS Code profile.
-3. Open a trusted JavaScript, JSX, TypeScript or TSX project. Press ⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux. Run **HoverLearn: Authorize GitHub Copilot**.
+2. Reload the window if prompted. Open a trusted project. In the window you plan to use, run **HoverLearn: Diagnostics** from the Command Palette (⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux). Confirm **Running version** shows **1.3.0**. If it differs, [check your profile](#troubleshooting).
+3. Sign in to GitHub Copilot and open a JavaScript, JSX, TypeScript or TSX file. From the Command Palette, run **HoverLearn: Authorize GitHub Copilot**.
 4. Choose **This Window Only** or **Authorize & Remember**. Pick a model if prompted and approve VS Code’s access request. Authorization sends a short code-free probe. Remembering a model stores its ID in the current profile.
 5. Choose **Selection Only** when prompted. Select a function and run **HoverLearn: Explain Selection**. Run **HoverLearn: Enable** for automatic hovers.
 
@@ -67,7 +69,7 @@ Run **HoverLearn: Open Settings** or add these example values to your User Setti
 - Filtering can miss sensitive information. Masked literals can hide thresholds. Verify explanations against the code.
 - Copilot availability depends on your account, organization and model access. There is no fallback service.
 - The rolling request limit applies in one window. HoverLearn does not track tokens, costs or account-wide quotas.
-- Automated tests simulate Copilot. See the [release audit](docs/release-audit.md) for outstanding manual checks.
+- The maintainer verified short explanations and interactive walkthroughs with live Copilot on macOS. Automated tests simulate Copilot. Windows, Linux and screen-reader checks remain open. See the [release audit](docs/release-audit.md).
 
 ## What it explains
 

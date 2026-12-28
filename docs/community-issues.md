@@ -2,6 +2,16 @@
 
 Each section can be filed separately. Use synthetic examples only. Report security concerns through [SECURITY.md](../SECURITY.md).
 
+## Write a quick guide to installing in a named VS Code profile
+
+Labels — `good first issue`, `documentation`
+
+A terminal can report the default profile’s version while your project runs another version. Make this easy to diagnose without connecting to Copilot.
+
+- [ ] In a temporary named profile, install the preview and run **HoverLearn: Diagnostics**. Compare the active version with `code --profile "PROFILE_NAME" --list-extensions --show-versions`.
+- [ ] Add a short troubleshooting example using a fictional profile name, the expected version and **Developer: Reload Window**.
+- [ ] Verify the steps on one desktop OS and report the VS Code version. Do not include local account names or paths.
+
 ## Verify native hovers and shortcuts on Windows
 
 Labels — `good first issue`, `help wanted`
