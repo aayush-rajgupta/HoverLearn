@@ -8,9 +8,13 @@ Understand unfamiliar JavaScript and TypeScript with GitHub Copilot through the 
 
 This native VS Code hover uses synthetic code and a simulated answer. The demo label identifies the test model.
 
-## Install from source
+## Installation
 
-This preview is distributed for private testing. There is no Marketplace installation step. With repository access, Git, Node.js 24 and npm, build the extension locally.
+You need desktop VS Code 1.110 or newer and GitHub Copilot access through VS Code. HoverLearn uses the VS Code Language Model API. No separate API key is required.
+
+**Already have a trusted 1.3.0 VSIX?** Skip to [Get started](#get-started). A VSIX is the installer file for a VS Code extension.
+
+**Building from source?** Install Git and Node.js 24 with npm. Open a terminal in the folder where you keep projects. Run these commands one at a time.
 
 ```sh
 git clone https://github.com/shixamrawat/HoverLearn.git
@@ -19,17 +23,31 @@ npm ci
 npm run package
 ```
 
-The build writes `hoverlearn-1.3.0.vsix` in the project root. If you already have a reviewed VSIX, start below.
+Look for `hoverlearn-1.3.0.vsix` in the HoverLearn folder. If the build fails, check `node --version` and confirm your terminal is in the folder containing `package.json`. No Marketplace installation is required.
 
 ## Get started
 
 1. In desktop VS Code 1.110 or later, open Extensions → **…** → **Install from VSIX…** and choose `hoverlearn-1.3.0.vsix`.
-2. Sign in to GitHub Copilot in desktop VS Code. You need access to a Copilot chat model through VS Code. HoverLearn has no separate account or API key.
+2. Reload the window if prompted. Sign in to GitHub Copilot in the same VS Code profile.
 3. Open a trusted JavaScript, JSX, TypeScript or TSX project. Press ⇧⌘P on Mac or Ctrl+Shift+P on Windows and Linux. Run **HoverLearn: Authorize GitHub Copilot**.
 4. Choose **This Window Only** or **Authorize & Remember**. Pick a model if prompted and approve VS Code’s access request. Authorization sends a short code-free probe. Remembering a model stores its ID in the current profile.
 5. Choose **Selection Only** when prompted. Select a function and run **HoverLearn: Explain Selection**. Run **HoverLearn: Enable** for automatic hovers.
 
 Copilot requests can consume quota or incur charges. Only explain code you have permission to share. Read [Privacy](PRIVACY.md) before using real projects.
+
+## Try it
+
+Create a JavaScript file in a trusted scratch project. Paste this example and select the whole function. You do not need to run it.
+
+```js
+function activeNames(members) {
+  return members.filter((member) => member.active).map((member) => member.name);
+}
+```
+
+Right-click and choose **HoverLearn: Explain Selection**. Look for two steps in the walkthrough. First, `filter` keeps active members. Then `map` returns their names. Select just `filter` and run the command again for a short explanation. Actual wording varies.
+
+If nothing appears, run **HoverLearn: Diagnostics** and check the running version, model and authorization status. See [troubleshooting](#troubleshooting) or the [preview release notes](docs/preview-1.3.0.md).
 
 ## Configure selection-only use
 
