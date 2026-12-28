@@ -1,10 +1,25 @@
 # HoverLearn
 
+**1.2.0 preview** · Desktop VS Code 1.110+ · [MIT](LICENSE) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+
 Understand unfamiliar JavaScript and TypeScript without leaving VS Code. Hover over a symbol for a short explanation alongside IntelliSense, or select a function to read a walkthrough beside your code.
 
 ![A Mongoose trim option explained with a whitespace example and native IntelliSense](resources/hover.png)
 
-Both screenshots show real VS Code editors with synthetic code and simulated responses. AI answers can be wrong.
+Both screenshots show earlier builds in VS Code with synthetic code and simulated answers. The current panel also has model controls.
+
+## Install from source
+
+This preview is distributed for private testing. There is no Marketplace installation step. With repository access, Git, Node.js 24 and npm, build the extension locally.
+
+```sh
+git clone https://github.com/shixamrawat/HoverLearn.git
+cd HoverLearn
+npm ci
+npm run package
+```
+
+The build writes `hoverlearn-1.2.0.vsix` in the project root. If you already have a reviewed VSIX, start below.
 
 ## Get started
 
@@ -14,6 +29,28 @@ Both screenshots show real VS Code editors with synthetic code and simulated res
 4. Start with **Selection Only**. Select code and run **HoverLearn: Explain Selection**. For automatic explanations, run **HoverLearn: Enable**.
 
 Explanations send filtered code to the selected model. Hosted services can retain data and charge for requests. Automatic hovers are off by default. Existing users keep their setting across upgrades and provider changes. Read [Privacy](PRIVACY.md) before using real projects.
+
+## Configure selection-only use
+
+Run **HoverLearn: Open Settings** or add these example values to your VS Code User Settings JSON. Adjust the exclusions to match your projects. Enter API keys only in the masked provider prompt.
+
+```json
+{
+  "hoverlearn.enabled": false,
+  "hoverlearn.excludedPaths": ["private", "src/billing"],
+  "hoverlearn.dailyRequestLimit": 20,
+  "hoverlearn.walkthroughView": "panel"
+}
+```
+
+## Known limitations
+
+**Provider switch warning.** If VS Code fails to delete the previous saved connection, switching can report an error yet activate the new model on restart. Both connections can remain in secret storage. Disable automatic hovers before switching and verify the provider after reloading. Revoke obsolete keys at the issuer.
+
+- Filtering can miss sensitive information. Only explain code you can share. Loopback endpoints run on the extension host, which can be remote.
+- AI answers can be plausible and wrong. Masked literals can hide thresholds. Check the original code before acting on advice.
+- Model discovery can list incompatible models. After changing providers, reload other windows and verify the active provider in Diagnostics before sending code.
+- Concurrent windows can undercount usage. Estimates omit some costs. See [usage controls](#beta-usage-controls).
 
 ## What it explains
 
@@ -97,7 +134,7 @@ Open **HoverLearn: AI Usage** to compare today and this month by provider and mo
 
 Set `hoverlearn.dailyRequestLimit` or `hoverlearn.monthlyRequestLimit` in User Settings to stop new requests at a local cap. Zero disables that cap. Warnings start at `hoverlearn.usageWarningPercent` (80 by default). Concurrent windows can miss updates. Use provider billing controls for hard spending limits.
 
-Want to help? Try a [starter task](CONTRIBUTING.md#starter-tasks) or report a problem with a synthetic sample. Screenshots illustrate the earlier interface.
+Want to help? Try a [starter task](CONTRIBUTING.md#starter-tasks) or report a problem with a synthetic sample. Read the [code of conduct](CODE_OF_CONDUCT.md) and [security reporting guide](SECURITY.md).
 
 ## Commands
 
@@ -141,17 +178,20 @@ Search Settings for `@ext:shivamrawat.hoverlearn`. These are user-level settings
 | `includeKeywords`       | `true`                                                           | Allow language keywords.                                                                                                             |
 | `includeComments`       | `false`                                                          | Allow a small comment excerpt when hovering a word inside it.                                                                        |
 | `includeStringLiterals` | `false`                                                          | Allow a fragment when hovering text inside a literal.                                                                                |
+| `dailyRequestLimit`     | `0`                                                              | Daily generation attempts. Zero disables the cap.                                                                                    |
+| `monthlyRequestLimit`   | `0`                                                              | Monthly generation attempts. Zero disables the cap.                                                                                  |
+| `usageWarningPercent`   | `80`                                                             | Percentage of a configured cap that triggers a warning.                                                                              |
 
 ## Upgrade and rollback
 
-Keep the prior VSIX. Install the new file in the same profile and reload the window. Verify **HoverLearn: Diagnostics**. To return to 0.4.1, run **Forget Authorization** for an external provider first, disable automatic hovers, install `hoverlearn-0.4.1.vsix` with the same profile and `--force`, then reload. That build supports only Copilot. Native shortcut overrides remain in the profile.
+Keep the prior VSIX. Install the new file in the same profile and reload the window. Verify **HoverLearn: Diagnostics**. Before downgrading, disable automatic hovers, run **Forget Authorization**, install the prior reviewed VSIX in the same profile and reload. Older builds may lack provider support or privacy fixes. Native shortcut overrides remain in the profile.
 
 ## Troubleshooting
 
 - **Provider setup** — Check the server, account and model in [the setup guide](PROVIDERS.md). Check available credits before retrying. For a slow local model, raise `hoverlearn.requestTimeout` up to 60 seconds.
 - **Protected target** — Check exclusions and the file type. Try a complete expression away from credentials. Masked literals alone cannot be explained. If unrelated syntax breaks recovery, finish open strings or blocks. Large selections must fit alongside context. Reduce the selection before raising the limit.
 
-**Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.2.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
+- **Legacy hover after an upgrade** — Run **HoverLearn: Diagnostics** in the affected window. Check the running version and formatter against the expected build. This build uses `structured-v4`. The Extensions view is profile-specific. For a named profile, use `code --profile "PROFILE_NAME" --install-extension ./hoverlearn-1.2.0.vsix --force` with the exact existing profile name, then run **Developer: Reload Window**. An unqualified CLI version check may report a different profile. If Diagnostics is missing, check the profile's installed version first.
 
 - **No AI section** — check the language status indicator, authorization for this window, automatic hover setting, supported language, workspace trust, and VS Code's own `editor.hover.enabled`. Regular IntelliSense remains available independently.
 - **No matching model** — clear `preferredModel`, check that Copilot is available to your account and organization, and authorize again. An unavailable preferred model never silently falls back.

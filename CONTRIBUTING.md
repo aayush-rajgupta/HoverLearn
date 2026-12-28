@@ -13,3 +13,7 @@ For a first pull request, fork the repository, clone your fork and create a topi
 - **Good first issue · Shadowed names** — Add a synthetic context case under `src/test` where a local callback named next shadows Express middleware. Assert both classifications.
 - **Good first issue · Usage guide** — Add a worked example to PROVIDERS.md showing a cache hit and an unpriced request. Check the arithmetic against `src/test/usage.test.ts`.
 - **Good first issue · Keyboard navigation** — Document a keyboard-only walkthrough in RELEASE-CHECKS.md. Include focus order, retry and high-contrast checks with synthetic data.
+
+## Before opening a pull request
+
+Read the [code of conduct](CODE_OF_CONDUCT.md) and [roadmap](ROADMAP.md). For a larger change, describe the user problem in a feature request first. For a starter task, check existing issues and pull requests to avoid duplicating work. Include the OS and VS Code version you tested and call out any skipped checks. The maintainer handles release pushes. Only add a Codex trailer when Codex actually contributed.

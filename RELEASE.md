@@ -28,6 +28,10 @@ What does `trim` do in a Mongoose schema? How does that differ from calling `tri
 
 ## Publication gates
 
+Read the [first public release audit](docs/release-audit.md) before sign-off.
+
+- [ ] Resolve the provider switch cleanup failure and verify restart behavior with simulated storage errors.
+
 - [ ] Pass [all checks](RELEASE-CHECKS.md) on stable desktop hosts and the minimum version. Confirm release hash and signed-in profile activation.
 - [ ] Run the [live evaluation](evaluation/README.md) with approved synthetic inputs. Check each advertised provider, cancellation, restart, revocation and provider switching. Verify keyboard dispatch and screen-reader output on actual desktops.
 - [ ] Verify control of the Marketplace publisher `shivamrawat`. The GitHub owner uses a different spelling. Confirm the extension ID is available and review applicable Marketplace and provider terms.

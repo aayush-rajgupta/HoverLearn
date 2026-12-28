@@ -5,3 +5,9 @@ For the latest HoverLearn build, use **Security → Report a vulnerability** on 
 Include the version, host OS, trust state, provider type, impact and a synthetic reproduction. Omit source files, prompts, actual secrets and private endpoint addresses. For a suspected disclosure, disable automatic hovers, disconnect the provider and revoke the key at the issuer. Review the provider's retention controls. Clearing HoverLearn's local cache cannot recall transmitted requests.
 
 See [privacy and data flow](PRIVACY.md) and [release review](RELEASE-CHECKS.md).
+
+## If private reporting is unavailable
+
+If you cannot reach the maintainer privately, open a neutral issue titled “Private contact requested” with no details about the finding. Wait for a confidential channel before sharing a reproduction. Never attach an unsanitized diagnostic export.
+
+The review target is the latest preview on main. Older VSIX builds have no guaranteed backports. Maintainers should reproduce reports with synthetic fixtures, coordinate disclosure with the reporter and add regression tests before describing a fix publicly.
