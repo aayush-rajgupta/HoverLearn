@@ -7,10 +7,14 @@
   Co-authored-by: Codex <267193182+codex@users.noreply.github.com>
   ```
 
-- Run relevant tests and checks before committing. Keep changes atomic. Never include credentials, environment files, or sensitive data.
-- Push completed milestones to the private `shixamrawat/HoverLearn` repository on `main` under the user's standing authorization. Check the remote identity and privacy before pushing.
+- HoverLearn is intentionally a public open-source repository. Public visibility is expected and approved.
+- Never commit API keys, credentials, private information, or sensitive local configuration. Review pending changes for secrets and personal data before committing. Keep changes atomic.
+- Run relevant checks and tests before committing or submitting changes.
+- Use feature branches and pull requests for production changes. Check the remote identity and privacy before pushing.
+- Preserve contributor ownership. Check issue assignees, ownership labels and comments before starting; do not implement or substantially rewrite claimed issues without coordination.
+- Push completed work to the public `shixamrawat/HoverLearn` repository under the user's standing authorization.
 - After each push, verify the GitHub commit's primary author and committer and inspect the GitHub GraphQL `Commit.authors` list for login `codex`. Report any attribution mismatch honestly. A trailer alone does not prove GitHub account recognition.
-- Do not force-push, amend published commits, rewrite pushed history, make the repository public, or publish to the Marketplace without explicit permission.
+- Do not force-push, amend published commits, rewrite pushed history, or publish to the Marketplace without explicit permission.
 - Keep the OpenAI Codex development acknowledgment in the README.
 
 ## Engineering checks

@@ -1,8 +1,50 @@
 # RFC 0001 — Contribution issues
 
-The [Universal Language Support milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) tracks [RFC 0001](0001-universal-context.md). U01–U14 are stable planning IDs. Search the milestone by ID for the live discussion and assignee. The sections below describe scope and prerequisites. For current readiness use [ready tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22) and [blocked tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20blocked%22).
+The [Universal Language Support milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) tracks [RFC 0001](0001-universal-context.md). U01–U14 are stable planning IDs. Search the milestone by ID for the live discussion and assignee. The sections below describe scope, prerequisites and updated acceptance criteria. For current readiness use [ready tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22) and [blocked tasks](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20blocked%22).
 
-Start with U01 or U06 for a first contribution. If you are comfortable with architectural work, U02 defines the interfaces several contributors need. U13 and U14 welcome independent research without production changes.
+U01 (#9) is claimed by `@aayush-rajgupta`, and #5 is claimed by `@rahulagnihotri51`. Do not duplicate or substantially rewrite that work without coordinating on the issue. New contributors should start with U06 or one of the community verification/documentation issues, or check the ready list.
+
+## Verified baseline
+
+The 1.3.0 baseline was verified on 2026-12-28 before production changes: `npm ci`, `npm run check` and `npm test` completed with **223 tests passing** (Node 26.8.2, npm 11.19.1, macOS arm64). The test host ran from a short temporary copy of the clean checkout because the worktree path exceeded macOS’s 103-character Electron IPC socket limit; source and configuration were unchanged. No production code was modified. Every feature pull request must still run `npm run check` and `npm test` in its own workspace.
+
+## Issue ownership at a glance
+
+GitHub uses the labels `owner: maintainer` and `owner: community` together with `priority`, `level`, `status` and `help wanted` / `good first issue`. Claimed tasks are noted here and coordinated through their issue comments.
+
+### Universal language workstream
+
+| Work item | Issue                                                      | Priority | Difficulty   | Depends on    | Ownership                                 | Readiness / notes                                   |
+| --------- | ---------------------------------------------------------- | -------- | ------------ | ------------- | ----------------------------------------- | --------------------------------------------------- |
+| U01       | [#9](https://github.com/shixamrawat/HoverLearn/issues/9)   | P0       | beginner     | —             | Community (claimed by `@aayush-rajgupta`) | Claimed; coordinate before starting                 |
+| U02       | [#10](https://github.com/shixamrawat/HoverLearn/issues/10) | P0       | advanced     | —             | Maintainer                                | Ready; defines shared contracts                     |
+| U03       | [#11](https://github.com/shixamrawat/HoverLearn/issues/11) | P0       | advanced     | U02           | Maintainer                                | Blocked on U02; privacy and budget finalizer        |
+| U04       | [#12](https://github.com/shixamrawat/HoverLearn/issues/12) | P1       | advanced     | U01, U02      | Maintainer                                | Blocked; Babel isolation and JS/TS parity           |
+| U05       | [#13](https://github.com/shixamrawat/HoverLearn/issues/13) | P1       | intermediate | U02           | Community, maintainer review              | Blocked; parser-free target and selection extractor |
+| U06       | [#14](https://github.com/shixamrawat/HoverLearn/issues/14) | P1       | beginner     | —             | Community, maintainer review              | Ready; good first issue                             |
+| U07       | [#15](https://github.com/shixamrawat/HoverLearn/issues/15) | P1       | advanced     | U03, U05      | Maintainer                                | Blocked; reviewed selection flow                    |
+| U08       | [#16](https://github.com/shixamrawat/HoverLearn/issues/16) | P1       | advanced     | U01–U07       | Maintainer                                | Blocked; universal selection integration            |
+| U09       | [#17](https://github.com/shixamrawat/HoverLearn/issues/17) | P2       | advanced     | U02           | Maintainer                                | Blocked; bounded provider command runner            |
+| U10       | [#18](https://github.com/shixamrawat/HoverLearn/issues/18) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; same-document symbols and definitions      |
+| U11       | [#19](https://github.com/shixamrawat/HoverLearn/issues/19) | P2       | intermediate | U09           | Community, maintainer review              | Blocked; signatures and semantic tokens             |
+| U12       | [#20](https://github.com/shixamrawat/HoverLearn/issues/20) | P2       | advanced     | U08, U10, U11 | Maintainer                                | Blocked; cache, request scheduling and measurements |
+| U13       | [#21](https://github.com/shixamrawat/HoverLearn/issues/21) | P3       | advanced     | —             | Community, maintainer review              | Ready; research only                                |
+| U14       | [#22](https://github.com/shixamrawat/HoverLearn/issues/22) | P3       | advanced     | —             | Community, maintainer review              | Ready; research only                                |
+
+### Existing verification, documentation and bug work
+
+| Issue                                                    | Area                            | Difficulty | Ownership                                  | Readiness / notes                               |
+| -------------------------------------------------------- | ------------------------------- | ---------- | ------------------------------------------ | ----------------------------------------------- |
+| [#1](https://github.com/shixamrawat/HoverLearn/issues/1) | Profile installation guide      | beginner   | Community, maintainer review               | Good first issue                                |
+| [#2](https://github.com/shixamrawat/HoverLearn/issues/2) | Windows hover/shortcut check    | beginner   | Community, maintainer review               | Good first issue, help wanted                   |
+| [#3](https://github.com/shixamrawat/HoverLearn/issues/3) | Linux clean install check       | beginner   | Community, maintainer review               | Help wanted                                     |
+| [#4](https://github.com/shixamrawat/HoverLearn/issues/4) | Screen-reader walkthrough check | beginner   | Community, maintainer review               | Accessibility, help wanted                      |
+| [#5](https://github.com/shixamrawat/HoverLearn/issues/5) | Shadowed `next` callback        | beginner   | Community (claimed by `@rahulagnihotri51`) | Claimed; coordinate before starting             |
+| [#7](https://github.com/shixamrawat/HoverLearn/issues/7) | Future provider consent design  | advanced   | Community, maintainer review               | Design only, help wanted; preview stays Copilot |
+
+**Maintainer-led foundational work:** U02, U03, U04, U07, U08, U09 and U12. These define shared contracts, privacy and budget decisions, Babel isolation, consent and review behavior, provider isolation, and cache/request integration. The maintainer owns readiness labels, consent policy and merges.
+
+**Community-delegable with maintainer review:** U05, U06, U10, U11, U13, U14, and issues #1–#4 and #7. U01 and #5 are already claimed by community contributors.
 
 ## How to split the work
 
@@ -14,13 +56,13 @@ Start with U01 or U06 for a first contribution. If you are comfortable with arch
 | Language services               | U09 after U02 | U10 and U11 in parallel, then U12                  |
 | Research                        | U13 and U14   | Separate review before production work             |
 
-**Universal selection requires U01–U08.** U09–U12 improve depth independently. U13–U14 are research only. Existing [Windows](https://github.com/shixamrawat/HoverLearn/issues/2), [Linux](https://github.com/shixamrawat/HoverLearn/issues/3), [accessibility](https://github.com/shixamrawat/HoverLearn/issues/4) and [shadowing](https://github.com/shixamrawat/HoverLearn/issues/5) issues stay in scope without duplication.
+**Universal selection requires U01–U08.** U09–U12 improve depth independently. U13–U14 are research only. Existing [Windows](https://github.com/shixamrawat/HoverLearn/issues/2), [Linux](https://github.com/shixamrawat/HoverLearn/issues/3), [accessibility](https://github.com/shixamrawat/HoverLearn/issues/4) and [shadowing](https://github.com/shixamrawat/HoverLearn/issues/5) issues stay in scope without duplication. Universal automatic hover for unfamiliar and custom languages remains a long-term goal beyond the initial reviewed-selection milestone; no implementation may permanently limit automatic hover to a fixed language list or require a dedicated parser or installed language server.
 
 **Shared checks.** Use synthetic documents and simulated Copilot. Include positive and negative fixtures, assert model call counts where relevant, run `npm run check` and `npm test`, and report host versions. For runtime or manifest changes run `npm run package` and `npm run test:vsix`. No live credentials, user code, automatic downloads or publishing. Keep changes behind the existing behavior until the integration gate. Coordinate changes to shared interfaces through U02. The integration owners in U08 and U12 handle registration and wiring.
 
 ## U01 — Capture JS and TS behavior before changing extraction
 
-[RFC section](0001-universal-context.md#merge-and-rollout-criteria) · `good first issue`, `help wanted`, `priority: P0`, `level: beginner` · Depends on nothing
+[RFC section](0001-universal-context.md#merge-and-rollout-criteria) · `good first issue`, `help wanted`, `priority: P0`, `level: beginner` · Depends on nothing · Claimed by `@aayush-rajgupta`
 
 Use `src/test/evaluation.test.ts` and `evaluation/cases.json`. Add a companion regression suite without changing production code or weakening existing checks.
 
@@ -37,6 +79,7 @@ In `src/context/`, introduce the RFC’s candidate, typed fact and outcome contr
 - [ ] Represent unavailable, blocked and cancelled outcomes separately for hover and selection. Map every ContextProblem and handle the existing undefined result without defaulting it to safe.
 - [ ] Test a blocked adapter followed by a permissive adapter. The second adapter must never run. Test timeout, cancellation and worker exit separately.
 - [ ] Keep the model-facing JSON stable. Demonstrate the interface works in a unit test without importing Babel or VS Code at runtime.
+- [ ] Keep candidate, fact and outcome contracts language- and provider-neutral: language ID and policy/schema identity are local metadata, and no Copilot or Babel runtime type enters the shared contract.
 
 ## U03 — Centralize privacy decisions and the serialized budget
 
@@ -47,6 +90,7 @@ Build a pure finalizer next to `src/security/privacyGuard.ts`. Consume typed fac
 - [ ] Check raw target, candidate facts and final serialization. Never grant framework import authority to arbitrary text. Preserve existing protected paths, exclusions and opt-outs.
 - [ ] Test 300, 2,000 and 8,000 unit budgets including quotes, escaped newlines, surrogate pairs and five long facts. Remove optional evidence deterministically. Refuse oversized required targets.
 - [ ] Test secret-like examples, comments, heredocs, malformed tokens, fake paths and malicious provider prose. Ensure denials never reach model, cache, logs or fallback.
+- [ ] Keep finalization language- and provider-independent. Apply conservative masking to unfamiliar syntax such as triple quotes, raw strings, heredocs and HTML, SQL or CSS comments, and require review rather than guessing when a safe boundary cannot be established.
 
 ## U04 — Isolate Babel while preserving JS and TS accuracy
 
@@ -67,6 +111,7 @@ Add an isolated generic extractor and table-driven tests. Provide a small docume
 - [ ] Prefer explicit ranges, editor words, then bounded Unicode scanning. Cover punctuation-only selections, emoji, CRLF, indentation, long lines, empty cursor targets and custom IDs.
 - [ ] Read only the RFC guard window. Have a fake reader fail on whole-document reads. Show adjacent text never enters the outgoing selection.
 - [ ] Classify uncertain boundaries as requiring review. Test incomplete syntax without pretending a parse succeeded. No model calls or VS Code registrations in this module.
+- [ ] Cover Python, C, C++, Java, Rust, Go, SQL, HTML, CSS and an unknown/custom ID with comment, string, heredoc/raw/triple-quote and operator fixtures, without dedicated parsers or installed language servers.
 
 ## U06 — Remove JavaScript defaults from neutral rendering
 
@@ -77,6 +122,7 @@ Use synthetic CodeContext fixtures in `src/test/presentation.test.ts` and `src/t
 - [ ] Verify a Python example, Rust expression and unknown language display appropriate labels. Unknown IDs use plain code blocks. Preserve JS, JSX, TS and TSX labels and examples.
 - [ ] Escape malicious language IDs, backticks and HTML. Skip JS token coloring for other languages. Retain untrusted Markdown, panel CSP and original line numbers.
 - [ ] Verify Overview, Guided and Detailed stay keyboard accessible without extra model calls. Do not widen selectors in this PR.
+- [ ] Use language-neutral example labels and fences; never emit JavaScript-style `// Input` or `// Before` markers for other languages. Render HTML and other non-JS examples safely as code without interpreting tags or backticks.
 
 ## U07 — Review uncertain selections locally before sending
 
@@ -92,12 +138,15 @@ Create the confirmation flow for the parser-free route using a fake model and an
 
 [RFC section](0001-universal-context.md#eligibility-and-upgrade-behavior) · `enhancement`, `help wanted`, `priority: P1`, `level: advanced` · Depends on U01–U07
 
-Own the integration in `package.json`, configuration, commands, diagnostics, extension registration, hover provider and explanation service. Stage behind an experimental gate before switching defaults.
+Own the integration in `package.json`, configuration, commands, diagnostics, extension registration, hover provider, explanation service, prompt and response validation. Stage behind an experimental gate before switching defaults.
 
 - [ ] Test generic activation with a non-JS file as the first editor. Verify menu, command, status and shortcut behavior on a previously unseen language ID. Check shortcut conflicts and explicit command availability.
 - [ ] Cover fresh profiles, absent settings, empty lists, custom lists, malformed settings and an upgrade with automatic hover enabled. A workspace setting must never expand consent.
-- [ ] In an isolated host with no relevant language server, exercise Python, Rust, Go, C#, SQL, shell and a custom ID. Validate reviewed walkthrough and short answer payloads. Keep untrusted, protected and unsupported schemes blocked.
+- [ ] In an isolated host with no relevant language server, exercise Python, C, C++, Java, Rust, Go, C#, SQL, shell, HTML, CSS and an arbitrary custom ID. Validate reviewed walkthrough and short answer payloads, language labels and fences, and HTML-safe examples. Keep untrusted, protected and unsupported schemes blocked.
 - [ ] Confirm JS parity and installed behavior before enabling the default. Document the rollback gate, update privacy and setup docs, and preserve model authorization, cache, cancellation and rolling request limits.
+- [ ] Make prompts language-aware: name the active document language, request that language’s terminology and examples, and apply JavaScript or framework hints only from verified Babel evidence. Keep prompt and response schemas provider-neutral and compatible with multiple AI providers and language-independent token accounting.
+- [ ] Make response validation language-neutral: accept safe fenced examples for any language, allow valid language syntax such as HTML tags in examples with escaping, use neutral example labels, and restrict JS import, Mongoose and transformation validators to verified JS/TS facts.
+- [ ] Replace fixed JS/TS restriction copy in commands and diagnostics with language-neutral eligibility and refusal reasons. Keep reviewed universal selection as the initial safe milestone while preserving an architecture and rollout path to universal automatic hover for unfamiliar and custom languages without dedicated parsers or installed servers.
 
 ## U09 — Bound and isolate VS Code evidence lookups
 
@@ -136,8 +185,9 @@ Create two independent optional enrichers. Use separate fixtures for a call argu
 Own final evidence composition in the explanation service. Add an explicit opt-in for provider lookups during evaluation. Start with selections. Enable hover only after measurement.
 
 - [ ] Test reversed provider completion order, conflicts, disabled enrichment, no server and a saturated queue. Preserve verified Babel hints. Never send two explanations for one gesture.
-- [ ] Check invalidation on language, version, settings, model, cache clear and trust changes. One cancelled consumer must not interrupt others. Switching languages must not reset the rolling budget.
-- [ ] Compare at least 100 cold and 100 warm simulated samples per path on minimum and stable VS Code. Report p50/p95, actual call counts, JS overhead and the RFC rollback decision.
+- [ ] Check invalidation on language and `languageId` changes even without a document version change, plus version, settings, model, cache clear and trust changes. Include explicit schema version, language ID, context fingerprint, masking mode and privacy-scope revision in cache keys. One cancelled consumer must not interrupt others.
+- [ ] Keep cache, request manager, rolling limits and token counting or usage accounting language- and provider-independent. Share one request manager across language, detail and configuration changes, including service recreation, so changing settings never resets the rolling budget. Preserve provider and model identity in answer keys.
+- [ ] Compare at least 100 cold and 100 warm simulated samples per path on minimum and stable VS Code. Report p50/p95, actual call counts, JS overhead, language and mode coverage and the RFC rollback decision.
 
 ## U13 — Measure optional Tree-sitter value against simpler alternatives
 
@@ -148,6 +198,7 @@ Reproduce the eight cases in `docs/rfcs/0001-parser-probe.md`. Keep experiments 
 - [ ] Compare the same fixtures with and without a grammar and with simulated editor evidence. Add nested scopes, edit recovery, ERROR and MISSING nodes and false-positive masks.
 - [ ] Report target accuracy, missed sensitive spans, cold load, incremental edits, worker heap, compressed VSIX delta, version compatibility and grammar licensing.
 - [ ] Recommend adoption or rejection per grammar. Demonstrate missing or corrupted assets degrade safely. Do not add bundled grammars or network downloads.
+- [ ] Assess whether an optional grammar could eventually make automatic hover safe for that language without becoming a prerequisite for selection or any other language.
 
 ## U14 — Threat-model a one-definition opt-in before cross-file access
 

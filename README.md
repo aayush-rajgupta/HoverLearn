@@ -12,7 +12,7 @@ This native VS Code hover uses synthetic code and a simulated answer. The demo l
 
 ## Where we’re going
 
-Our goal is to help you learn code in any programming language, even when you have no parser or language server installed. [RFC 0001](docs/rfcs/0001-universal-context.md) proposes starting with a selection you can review before sharing, then adding context from VS Code and optional parsers when available. Babel would keep providing deeper JavaScript and TypeScript explanations.
+Our goal is to help you learn code in any programming language, even when you have no parser or language server installed. [RFC 0001](docs/rfcs/0001-universal-context.md) starts with a selection you can review before sharing, then adds optional context from VS Code and parsers when available. Universal automatic hover remains a long-term goal for unfamiliar and custom languages, while Babel keeps providing deeper JavaScript and TypeScript explanations.
 
 This is proposed work. [Browse the milestone](https://github.com/shixamrawat/HoverLearn/milestone/1) or [find a task ready to start](https://github.com/shixamrawat/HoverLearn/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22status%3A%20ready%22). The [roadmap](ROADMAP.md) explains the priorities and dependencies.
 
