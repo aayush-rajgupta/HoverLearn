@@ -60,7 +60,10 @@ header,
 .row {
   justify-content: space-between;
 }
-.tools{margin-top:10px}.tools button{max-width:100%;overflow-wrap:anywhere;background:transparent;color:var(--vscode-textLink-foreground);padding:2px 4px}.tools button:hover{text-decoration:underline}
+header nav {
+  max-width: 100%;
+}
+.tools{margin-top:10px}.tools button{overflow-wrap:anywhere;background:transparent;color:var(--vscode-textLink-foreground);padding:2px 4px}.tools button:hover{text-decoration:underline}
 h1 {
   font-size: 1.32em;
   letter-spacing: -0.02em;
@@ -77,6 +80,7 @@ footer,
 }
 button,
 select {
+  max-width: 100%;
   font: inherit;
   color: var(--vscode-button-secondaryForeground);
   background: var(--vscode-button-secondaryBackground);
@@ -93,6 +97,16 @@ select {
   color: var(--vscode-dropdown-foreground);
   background: var(--vscode-dropdown-background);
   border-color: var(--vscode-contrastBorder, var(--vscode-dropdown-border));
+}
+@media (max-width: 10em) {
+  body {
+    /* Leave room for the focus outline and its offset on both sides. */
+    padding-inline: 6px;
+  }
+  button,
+  select {
+    padding-inline: 4px;
+  }
 }
 :focus-visible {
   outline: 2px solid var(--vscode-focusBorder);

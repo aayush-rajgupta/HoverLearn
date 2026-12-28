@@ -68,6 +68,23 @@ suite('Interactive panel rendering', () => {
     for (const key of Object.keys(fields))
       assert.throws(() => parseResponse(JSON.stringify({ ...fields, [key]: bad }), context));
   });
+  test('narrow walkthroughs leave room for focus and keep scrolling inside code', () => {
+    const model = 'SyntheticModel'.repeat(6);
+    const html = renderPanel(
+      'id',
+      source,
+      17,
+      'typescript',
+      parseResponse(JSON.stringify(fields), context),
+      'Demo',
+      model,
+    );
+    assert.ok(html.includes(model));
+    assert.match(html, /header nav\s*\{[^}]*max-width:\s*100%/);
+    assert.match(html, /button,\s*select\s*\{[^}]*max-width:\s*100%/);
+    assert.match(html, /@media\s*\(max-width:[^)]+\)\s*\{\s*body\s*\{[^}]*padding-inline:\s*6px/);
+    assert.match(html, /pre\s*\{[^}]*overflow:\s*auto/);
+  });
   test('single operations stay compact', () => {
     const html = renderPanel(
       'x',
