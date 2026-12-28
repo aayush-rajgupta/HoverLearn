@@ -25,6 +25,26 @@ async function open(content: string, language = 'typescript') {
   return doc;
 }
 
+// Show Hover dispatches through the workbench, unlike executeHoverProvider.
+// Synchronize editor selection with the UI and report which stage failed.
+async function prepareShowHover(doc: vscode.TextDocument, selection: vscode.Selection) {
+  await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+  const editor = vscode.window.activeTextEditor;
+  assert.ok(editor && editor.document === doc, 'Sample editor did not become active');
+  editor.selection = selection;
+  await vscode.commands.executeCommand('editor.action.hideHover');
+  assert.ok(editor.selection.isEqual(selection), 'Editor selection changed before Show Hover');
+  return editor;
+}
+function hoverState(doc: vscode.TextDocument) {
+  return JSON.stringify({
+    focused: vscode.window.state.focused,
+    active: vscode.window.activeTextEditor?.document === doc,
+    visible: vscode.window.visibleTextEditors.some((e) => e.document === doc),
+    enabled: vscode.workspace.getConfiguration('editor', doc).get('hover.enabled'),
+  });
+}
+
 suite('Native editor with simulated AI', () => {
   const events = new vscode.EventEmitter<void>();
   let prompts: string[];
@@ -230,12 +250,16 @@ suite('Native editor with simulated AI', () => {
   });
   test('selected code bypasses automatic delay and uses the native Show Hover action', async () => {
     const doc = await open('const text = name.trim();');
-    const editor = vscode.window.activeTextEditor!;
-    editor.selection = new vscode.Selection(doc.positionAt(13), doc.positionAt(24));
+    const editor = await prepareShowHover(
+      doc,
+      new vscode.Selection(doc.positionAt(13), doc.positionAt(24)),
+    );
     const token = new vscode.CancellationTokenSource();
     const original = hover.provideHover.bind(hover);
+    let dispatched = false;
     let rendered = false;
     hover.provideHover = async (...args) => {
+      if (args[0] === doc) dispatched = true;
       const result = await original(...args);
       if (result?.range?.isEqual(editor.selection)) rendered = true;
       return result;
@@ -243,7 +267,8 @@ suite('Native editor with simulated AI', () => {
     await hover.explainSelection(editor, token.token);
     for (let i = 0; i < 40 && !rendered; i++) await sleep(50);
     assert.match(prompts[0]!, /selected code/);
-    assert.ok(rendered, 'Native hover did not receive the selected response');
+    assert.ok(dispatched, 'Selection hover never dispatched ' + hoverState(doc));
+    assert.ok(rendered, 'Selection range missing from response ' + hoverState(doc));
     token.dispose();
   });
   test('shared explanations report one model duration and skip generation on a hit', async () => {
@@ -277,9 +302,8 @@ suite('Native editor with simulated AI', () => {
   });
   test('measures native Show Hover dispatch to provider entry and response', async () => {
     const doc = await open('const cleanName = "sample".trim();');
-    const editor = vscode.window.activeTextEditor!;
     const position = doc.positionAt(doc.getText().indexOf('trim'));
-    editor.selection = new vscode.Selection(position, position);
+    await prepareShowHover(doc, new vscode.Selection(position, position));
     latency = 180;
     const original = hover.provideHover.bind(hover);
     const service = new ExplanationService(provider, { ...configuration(), enabled: true });
@@ -297,7 +321,8 @@ suite('Native editor with simulated AI', () => {
       const start = performance.now();
       await vscode.commands.executeCommand('editor.action.showHover');
       for (let i = 0; i < 150 && !ready; i++) await sleep(20);
-      assert.ok(entered && ready);
+      assert.ok(entered, 'Show Hover never dispatched ' + hoverState(doc));
+      assert.ok(ready, 'Hover dispatched without a response ' + hoverState(doc));
       console.log(
         'SHOW_HOVER_MS',
         JSON.stringify({
